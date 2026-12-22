@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8"><title>notrail submission images</title>
+<link rel="stylesheet" href="/css/site.css">
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:var(--butter);color:var(--ink);font-family:var(--body)}
+.s{position:relative;width:1280px;height:720px;display:none;box-sizing:border-box}
+body[data-s="1"] #s1,body[data-s="2"] #s2,body[data-s="3"] #s3,body[data-s="4"] #s4{display:block}
+.brand{position:absolute;left:64px;top:48px;display:flex;align-items:center;gap:12px}
+.brand img.mark{width:58px;height:54px}.brand img.word{height:36px}
+.url{position:absolute;right:64px;top:58px;font:800 22px var(--body)}
+h1,h2{font-family:var(--display);font-weight:400;margin:0;letter-spacing:-.01em}
+#s1 h1{position:absolute;left:64px;top:140px;font-size:80px;line-height:1.02;max-width:11ch}
+#s1 p.sub{position:absolute;left:66px;top:418px;font-size:24px;line-height:1.4;max-width:30ch;font-weight:600;color:var(--ink-2)}
+#s1 svg{position:absolute;left:0;top:0;width:1280px;height:720px;overflow:visible}
+.dot{transform-box:fill-box;transform-origin:center}.dot.gone{opacity:0}
+.hack{position:absolute;left:64px;bottom:44px;font:700 18px var(--body);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px}
+/* light slides */
+.light{background:var(--paper)}
+.light h2{position:absolute;left:64px;top:128px;font-size:54px;line-height:1.05}
+.steps{position:absolute;left:64px;right:64px;top:236px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.step{background:var(--fog);border-radius:28px;padding:20px 22px 24px;height:430px;box-sizing:border-box;position:relative}
+.step .n{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--butter);font:400 22px var(--display);display:grid;place-items:center}
+.step .art{height:140px;display:grid;place-items:center;margin:4px 0 6px}
+.step .art svg{height:140px;width:auto}
+.step b{display:block;font:400 25px/1.12 var(--display);margin-bottom:8px}
+.step span{font-size:17px;line-height:1.4;color:var(--ink-2);font-weight:500}
+.step.priv{background:#E3F7EE}
+table{position:absolute;left:64px;right:64px;top:226px;border-collapse:separate;border-spacing:0 10px;width:1152px;font-size:20px}
+td{padding:14px 22px;background:var(--fog);vertical-align:middle}
+td:first-child{border-radius:18px 0 0 18px;font-weight:700;width:470px}
+td:last-child{border-radius:0 18px 18px 0;color:var(--ink-2);font-weight:500;font-size:18px}
+.tag{display:inline-block;font:800 15px var(--body);padding:7px 14px;border-radius:999px;white-space:nowrap}
+.tag.h{background:var(--mint);color:var(--ink)}.tag.v{background:var(--trail);color:#fff}
+.zipcorner{position:absolute;right:56px;top:96px;width:150px}
+.note{position:absolute;left:64px;bottom:34px;font-size:16px;color:var(--ink-3);font-weight:600}
+/* slide 4 */
+.flow{position:absolute;left:64px;right:64px;top:230px;display:flex;align-items:center;gap:14px}
+.box{background:var(--fog);border-radius:22px;padding:18px 20px;flex:1;min-height:128px;box-sizing:border-box}
+.box b{display:block;font:400 22px/1.1 var(--display);margin-bottom:6px}
+.box span{font-size:15.5px;line-height:1.4;color:var(--ink-2);font-weight:500;display:block}
+.box.k{background:var(--ink);color:var(--paper)}.box.k span{color:#CFCADB}
+.arr{font:800 28px var(--body);color:var(--ink-3)}
+.facts{position:absolute;left:64px;right:64px;top:420px;display:grid;grid-template-columns:1.25fr 1fr;gap:22px}
+.card{background:var(--butter);border-radius:24px;padding:22px 26px;box-sizing:border-box}
+.card h3{margin:0 0 10px;font:400 24px var(--display)}
+.card p{margin:0 0 6px;font-size:17px;line-height:1.45;font-weight:600}
+.mono{font-family:var(--mono);font-size:16px;background:rgba(255,255,255,.65);padding:2px 8px;border-radius:8px}
+.card.f{background:var(--fog)}
+</style></head><body data-s="1">
+
+<section class="s" id="s1">
+  <div class="brand"><img class="mark" src="/brand/mark.svg" alt=""><img class="word" src="/brand/wordmark.svg" alt=""></div>
+  <div class="url">notrail.fun</div>
+  <h1>Your wallet never touches the coin.</h1>
+  <p class="sub">Buy four.meme and flap.sh coins from a fresh one-time address, paid with shielded ZEC.</p>
+  <svg id="sv1" viewBox="0 0 1280 720"></svg>
+  <div class="hack">BNB Chain Privacy Hackathon</div>
+</section>
+
+<section class="s light" id="s2">
+  <div class="brand"><img class="mark" src="/brand/mark.svg" alt=""><img class="word" src="/brand/wordmark.svg" alt=""></div>
+  <div class="url">How it works</div>
+  <h2>Four steps. No account, no email.</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><div class="art" data-pose="shush"></div><b>Make a pocket</b><span>Your key is made in your browser and saved as a file. It never reaches our server.</span></div>
+    <div class="step priv"><div class="n">2</div><div class="art" data-pose="coin"></div><b>Pay with shielded ZEC</b><span>From NoirWallet. NEAR Intents swaps it to BNB. The sender stays in the shielded pool.</span></div>
+    <div class="step"><div class="n">3</div><div class="art" data-pose="bag"></div><b>A fresh bag buys</b><span>A one-time address buys on four.meme, flap.sh or PancakeSwap. It has never met your wallet.</span></div>
+    <div class="step"><div class="n">4</div><div class="art" data-pose="wave"></div><b>Sell and cash out</b><span>The bag sells. BNB goes back to ZEC or to any address you type.</span></div>
+  </div>
+</section>
+
+<section class="s light" id="s3">
+  <div class="brand"><img class="mark" src="/brand/mark.svg" alt=""><img class="word" src="/brand/wordmark.svg" alt=""></div>
+  <div class="zipcorner" data-pose="surprised"></div>
+  <h2>Who sees what</h2>
+  <table>
+    <tr><td>Which wallet paid for the bag</td><td><span class="tag h">Hidden</span>&nbsp; with shielded ZEC the sender stays in the Zcash shielded pool</td></tr>
+    <tr><td>Your pocket key and bag keys</td><td><span class="tag h">Hidden</span>&nbsp; only your browser has them</td></tr>
+    <tr><td>What the bag buys and sells</td><td><span class="tag v">Public</span>&nbsp; a normal BNB Chain address, just not linked to you</td></tr>
+    <tr><td>Deposit and bag funding on NEAR</td><td><span class="tag v">Pairable</span>&nbsp; by amount and time. notrail adds delays and splits buys</td></tr>
+    <tr><td>Your IP address</td><td><span class="tag v">Visible to RPCs</span>&nbsp; optional Nym mixnet routing hides it</td></tr>
+  </table>
+  <div class="note">Not a mixer: no pooled funds, no custody. Every bag is funded by one person. Full threat model: notrail.fun/threat-model</div>
+</section>
+
+<section class="s light" id="s4">
+  <div class="brand"><img class="mark" src="/brand/mark.svg" alt=""><img class="word" src="/brand/wordmark.svg" alt=""></div>
+  <div class="url">Open source · MIT</div>
+  <h2>Built to be checked</h2>
+  <div class="flow">
+    <div class="box"><b>NoirWallet</b><span>shielded ZEC, Zcash Wallet Adapter</span></div><div class="arr">→</div>
+    <div class="box"><b>NEAR Intents</b><span>1Click swap ZEC → BNB; Confidential Intents pocket with a partner key</span></div><div class="arr">→</div>
+    <div class="box k"><b>Fresh bag</b><span>HD-derived in the browser from your key file</span></div><div class="arr">→</div>
+    <div class="box"><b>four.meme · flap.sh · PancakeSwap</b><span>direct, or via NotrailRouter</span></div>
+  </div>
+  <div class="facts">
+    <div class="card"><h3>NotrailRouter on BNB Chain</h3>
+      <p><span class="mono">0x3f179B1F3D5362634c19d5aF913C273423A73560</span></p>
+      <p>Source verified on Sourcify (exact match). Fee 0.30%, hard cap 1% in code. Sells can never be paused. No custody, no proxy.</p></div>
+    <div class="card f"><h3>Tests and code</h3>
+      <p>32 router unit tests + 9 BNB Chain mainnet-fork tests</p>
+      <p>engine 30 · server 24 · app 12 tests</p>
+      <p><span class="mono">github.com/notrailbnb/notrail</span></p></div>
+  </div>
+</section>
+
+<script type="module">
+import { trail } from '/js/trail.js';
+import { coin, zip } from '/js/zip-art.js';
+const q = new URLSearchParams(location.search); document.body.dataset.s = q.get('s') || '1';
+for (const el of document.querySelectorAll('[data-pose]')) el.innerHTML = zip({ pose: el.dataset.pose });
+const svg = document.getElementById('sv1');
+const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+const person = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FF7AA8"/><circle cx="${cx}" cy="${cy - r * 0.2}" r="${r * 0.3}" fill="#fff"/><path d="M${cx - r * 0.62} ${cy + r * 0.72} c${r * 0.12} -${r * 0.5} ${r * 0.4} -${r * 0.62} ${r * 0.62} -${r * 0.62} s${r * 0.5} ${r * 0.12} ${r * 0.62} ${r * 0.62}" fill="#fff"/>`;
+g.innerHTML = `<g transform="translate(1150 250)">${coin(0, 0, 56)}</g><circle cx="720" cy="610" r="46" fill="#fff"/>${person(720, 610, 38)}`;
+svg.appendChild(g);
+const t = trail(svg, { d: 'M770 606 C 860 640, 930 560, 1000 560 S 1090 470, 1120 300', spacing: 25, dotR: 7, seamW: 14, zipSize: 170 });
+t.set(0.55, { eyes: 'open' });
+document.body.dataset.ready = '1';
+</script></body></html>
