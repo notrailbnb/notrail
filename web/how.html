@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How notrail works — the whole route, in plain words</title>
+<meta name="description" content="From your shielded ZEC or BNB to a memecoin on BNB Chain, through a private pocket and a fresh one-time bag. Every step, what it touches, and who can see it.">
+<meta name="theme-color" content="#FFD447">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="How notrail works">
+<meta property="og:description" content="Your wallet never touches the coin. Here is the whole route.">
+<meta property="og:image" content="https://notrail.fun/og.png">
+<meta property="og:url" content="https://notrail.fun/how">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@notrail_fun">
+<link rel="preload" href="/fonts/mochiy-pop-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/pages.css">
+<script src="/js/boot.js"></script>
+<script type="module" src="/js/pages.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="notrail home"><img class="mark" src="/brand/mark.svg" alt="" width="46" height="43"><img class="word" src="/brand/wordmark.svg" alt="notrail" width="110" height="27"></a>
+    <ul>
+      <li><a href="/#how" aria-current="page">How it works</a></li>
+      <li><a href="/#who">Who sees what</a></li>
+      <li><a href="/#faq">FAQ</a></li>
+    </ul>
+    <div class="right"><a class="btn small" href="/app">Open notrail</a></div>
+  </div>
+</header>
+
+<main>
+  <section class="phead" aria-labelledby="h-top">
+    <div class="wrap">
+      <div class="txt">
+        <h1 id="h-top">How notrail works.</h1>
+        <p class="lead">The whole route from your money to the coin, step by step. What each step touches, and who can see it.</p>
+        <div class="ctas">
+          <a class="btn big" href="/app">Open notrail</a>
+          <a class="btn big light" href="/threat-model">Threat model</a>
+        </div>
+      </div>
+      <img src="/brand/zip/bag.svg" alt="" width="360" height="360">
+    </div>
+  </section>
+
+  <!-- the route at a glance -->
+  <section class="sec" aria-labelledby="h-map">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-map">The short version.</h2>
+        <p class="lead">Your money goes into a private pocket. Each buy leaves from a brand-new bag. Nothing on BNB Chain points back to the wallet you paid from.</p>
+      </div>
+      <ol class="map rv">
+        <li><div class="bub"><img src="/brand/zip/coin.svg" alt=""></div><b>Your money</b><span>shielded ZEC or BNB</span></li>
+        <li><div class="bub butter"><img src="/brand/zip/sleep.svg" alt=""></div><b>Private pocket</b><span>NEAR Confidential Intents</span></li>
+        <li><div class="bub"><img src="/brand/zip/bag.svg" alt=""></div><b>Fresh bag</b><span>one-time BNB address</span></li>
+        <li><div class="bub butter" data-coin></div><b>The coin</b><span>four.meme, flap.sh, PancakeSwap</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- every stop -->
+  <section class="sec fog" id="route" aria-labelledby="h-route">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-route">Every stop on the way.</h2>
+        <p class="lead">Seven steps. The first time takes a few minutes; after that a buy is one paste and one tap.</p>
+      </div>
+      <ol class="route">
+        <li class="stop rv">
+          <div class="pic"><span class="num" aria-hidden="true">1</span><img src="/brand/zip/wave.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">In your browser</p>
+            <h3>Make a pocket</h3>
+            <p>Your browser creates a secret. Before anything else you download the backup file, <span class="mono">notrail-key-….json</span>, and keep it safe. <strong>Nothing secret ever reaches our server</strong>, so if the file is lost, nobody can restore it.</p>
+            <div class="vis"><span class="v hidden"><i data-ic="shut"></i>Your key stays on your device</span></div>
+          </div>
+        </li>
+        <li class="stop rv">
+          <div class="pic butter"><span class="num" aria-hidden="true">2</span><img src="/brand/zip/coin.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">Zcash, or BNB Chain / Ethereum / Solana and more</p>
+            <h3>Add money</h3>
+            <p><strong>Strongest route:</strong> pay from shielded ZEC in NoirWallet. The sender is hidden by Zcash itself. <strong>Also works:</strong> BNB, USDT or any coin NEAR Intents supports, swapped in through NEAR’s 1Click API.</p>
+            <div class="vis"><span class="v sees"><i data-ic="eye"></i><span>Deposit amount and time are public<em>on the chain you pay from</em></span></span><span class="v hidden"><i data-ic="shut"></i><span>Sender hidden<em>when paying from shielded ZEC</em></span></span></div>
+          </div>
+        </li>
+        <li class="stop rv">
+          <div class="pic"><span class="num" aria-hidden="true">3</span><img src="/brand/zip/sleep.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">NEAR Confidential Intents (private shard)</p>
+            <h3>Your money waits in a private pocket</h3>
+            <p>The balance lives in NEAR’s confidential intents, owned by a signer derived from your pocket key. Only you can move it, and the public can’t read it.</p>
+            <div class="vis"><span class="v hidden"><i data-ic="shut"></i><span>Hidden from the public</span></span><span class="v could"><i data-ic="eye"></i><span>Could be seen<em>by NEAR private-shard operators</em></span></span></div>
+          </div>
+        </li>
+        <li class="stop rv">
+          <div class="pic butter"><span class="num" aria-hidden="true">4</span><img src="/brand/zip/bag.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">BNB Chain</p>
+            <h3>A fresh bag gets exactly enough</h3>
+            <p>For every buy notrail derives a brand-new BNB address, a <strong>bag</strong>, from your key. The pocket sends it the buy amount plus gas, nothing more. You can add a <strong>random delay</strong> and <strong>split</strong> one buy into a few smaller ones, so the amount and time don’t match your deposit.</p>
+            <div class="vis"><span class="v hidden"><i data-ic="shut"></i><span>No transfer from your wallet<em>the bag has never met it</em></span></span></div>
+          </div>
+        </li>
+        <li class="stop rv">
+          <div class="pic"><span class="num" aria-hidden="true">5</span><img src="/brand/zip/zip-2.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">four.meme, flap.sh or PancakeSwap, directly or through the NotrailRouter contract</p>
+            <h3>The bag buys the coin</h3>
+            <p>Paste a token address and notrail picks the venue: the four.meme or flap.sh bonding curve, or PancakeSwap once a coin has graduated. The bag buys in one call through our small router contract:</p>
+            <ul class="facts">
+              <li><span data-ic="check"></span>Fee is small, and its maximum is fixed in the contract code</li>
+              <li><span data-ic="check"></span>No custody: coins go straight to your bag</li>
+              <li><span data-ic="check"></span>No upgrades: the owner can only pause it or set the fee up to that cap</li>
+            </ul>
+            <div class="vis"><span class="v sees"><i data-ic="eye"></i><span>The buy is public<em>like any address on BNB Chain</em></span></span></div>
+          </div>
+        </li>
+        <li class="stop rv">
+          <div class="pic butter"><span class="num" aria-hidden="true">6</span><img src="/brand/zip/coin.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">BNB Chain, then back into NEAR Confidential Intents</p>
+            <h3>Sell back into the pocket</h3>
+            <p>When you sell, the bag sells and the BNB goes back into your private pocket, ready for the next buy. Never send it from the bag to your main wallet: that one transfer would draw the line back to you.</p>
+            <div class="vis"><span class="v sees"><i data-ic="eye"></i><span>The sell is public</span></span><span class="v hidden"><i data-ic="shut"></i><span>Where the BNB went is not</span></span></div>
+          </div>
+        </li>
+        <li class="stop rv">
+          <div class="pic"><span class="num" aria-hidden="true">7</span><img src="/brand/zip/shush.svg" alt=""></div>
+          <div class="txt">
+            <p class="where">Zcash, or any address you type</p>
+            <h3>Cash out</h3>
+            <p><strong>To shielded ZEC:</strong> the payout goes to a fresh transparent Zcash address and NoirWallet shields it. <strong>Or</strong> to any address you type, on any chain NEAR Intents supports.</p>
+            <div class="vis"><span class="v sees"><i data-ic="eye"></i><span>The payout tx is public<em>on the chain it lands on</em></span></span></div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- what's real today -->
+  <section class="sec" id="status" aria-labelledby="h-real">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-real">What’s real today.</h2>
+        <p class="lead">notrail is being built for the BNB Chain Privacy Hackathon. Anything not live yet is labelled, here and in the app.</p>
+      </div>
+      <div class="real rv">
+        <ul>
+          <li><div><b>Pocket key and backup file</b><span class="d">Created in your browser, downloaded before anything else.</span></div><span class="state sim" data-piece="pocket">Simulated</span></li>
+          <li><div><b>Deposit from shielded ZEC</b><span class="d">Through NoirWallet’s Zcash wallet adapter.</span></div><span class="state sim" data-piece="zec">Simulated</span></li>
+          <li><div><b>Private pocket on NEAR</b><span class="d">Balance held in NEAR Confidential Intents.</span></div><span class="state sim" data-piece="near">Simulated</span></li>
+          <li><div><b>Funding a fresh bag</b><span class="d">Buy amount plus gas, with optional delay and split.</span></div><span class="state sim" data-piece="bag">Simulated</span></li>
+          <li><div><b>Buying and selling on four.meme, flap.sh, PancakeSwap</b><span class="d">Directly with the venue, or through the NotrailRouter contract once it is deployed.</span></div><span class="state sim" data-piece="venues">Simulated</span></li>
+          <li><div><b>Cash out</b><span class="d">To shielded ZEC or any address.</span></div><span class="state sim" data-piece="cashout">Simulated</span></li>
+          <li><div><b>Nym routing for your traffic</b><span class="d">Hides your IP from RPC and API providers.</span></div><span class="state planned" data-piece="nym">Planned</span></li>
+        </ul>
+      </div>
+      <p class="real-note rv">When a piece goes live, its label changes here and the app drops its “simulated” tag. Contract addresses and transaction hashes will be listed for you to check on BscScan, the Zcash explorer and NEAR’s explorer.</p>
+    </div>
+  </section>
+
+  <!-- fallback, said plainly -->
+  <section class="sec" style="padding-top:0" aria-labelledby="h-plan-b">
+    <div class="wrap">
+      <div class="callout rv">
+        <span class="ic" aria-hidden="true" data-ic="info"></span>
+        <div>
+          <h3 id="h-plan-b">If the private pocket can’t ship in time</h3>
+          <p>The private pocket depends on NEAR’s confidential intents. If that path isn’t ready, notrail falls back to ordinary NEAR Intents swaps: your money goes straight from the chain you pay on to the bag, with no pocket in between.</p>
+          <p>That still avoids a direct transfer from your wallet, but it is weaker: <strong style="color:#fff">your deposit and the bag’s funding can then be paired by amount and time.</strong> If we run in this mode, the app will say so on every buy.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec butter close" aria-labelledby="h-close">
+    <div class="wrap">
+      <img class="rv" src="/brand/zip/wave.svg" alt="" width="230" height="230">
+      <h2 id="h-close" class="rv">Read the code, then try it.</h2>
+      <div class="ctas rv">
+        <a class="btn big" href="/app">Open notrail</a>
+        <a class="btn big light" href="https://github.com/notrailbnb/notrail" rel="noopener">See it on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="/" aria-label="notrail home"><img class="word" src="/brand/wordmark-paper.svg" alt="notrail" width="140" height="34"></a>
+      <div class="cols">
+        <div><h4>Product</h4><ul><li><a href="/app">Open notrail</a></li><li><a href="/how">How it works</a></li><li><a href="/threat-model">Threat model</a></li></ul></div>
+        <div><h4>Open</h4><ul><li><a href="https://github.com/notrailbnb/notrail" rel="noopener">GitHub</a></li><li><a href="https://x.com/notrail_fun" rel="noopener">X / Twitter</a></li></ul></div>
+      </div>
+    </div>
+    <div class="legal">
+      <p><strong>notrail is an independent project. Not affiliated with or endorsed by BNB Chain, NEAR, Zcash, four.meme or flap.sh.</strong></p>
+      <p>Unaudited software. It hides the link between your wallet and your bags; it does not make you anonymous. Your bags’ trades are public. Don’t use it with money that isn’t yours or where sanctions apply.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

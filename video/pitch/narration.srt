@@ -1,0 +1,107 @@
+1
+00:00:12,333 --> 00:00:16,267
+Everyone sees your wallet, your size and your history.
+
+2
+00:00:16,267 --> 00:00:20,333
+Copy-bots jump in, trackers broadcast you, whales sell into you.
+
+3
+00:00:20,733 --> 00:00:24,833
+So you buy from a fresh wallet. But you still have to fund it.
+
+4
+00:00:24,833 --> 00:00:28,867
+From your main wallet or an exchange. That transfer is the link.
+
+5
+00:00:29,333 --> 00:00:33,667
+Add money once: shielded ZEC from NoirWallet, or BNB.
+
+6
+00:00:33,667 --> 00:00:38,500
+Each buy gets a brand-new one-time bag, and the bag buys the coin.
+
+7
+00:00:38,667 --> 00:00:42,933
+Sell, and the BNB goes back to the pocket. Never to your wallet.
+
+8
+00:00:46,400 --> 00:00:52,833
+The real app, on live BNB Chain data. First: a pocket and its key file.
+
+9
+00:00:53,167 --> 00:00:56,167
+No partner key yet, so it runs in public mode, and warns you.
+
+10
+00:00:56,333 --> 00:01:00,667
+Paste a real four.meme coin. notrail reads it from the chain.
+
+11
+00:01:00,667 --> 00:01:04,833
+It simulates the buy and the sell on BSC mainnet state.
+
+12
+00:01:04,833 --> 00:01:09,000
+And gets a real dry quote from NEAR Intents: how much ZEC it takes.
+
+13
+00:01:09,333 --> 00:01:18,000
+Paying, buying and selling run in the app’s demo mode for now.
+
+14
+00:01:18,000 --> 00:01:26,867
+The first mainnet run is pending. Nothing in this video moved real money.
+
+15
+00:01:27,333 --> 00:01:33,867
+The router is live and verified. The trade receipts fill in after the first run.
+
+16
+00:01:34,333 --> 00:01:38,833
+Shielded ZEC leaves NoirWallet and goes through NEAR Intents 1Click.
+
+17
+00:01:38,833 --> 00:01:43,833
+Today that’s a public swap. With a partner key: a Confidential Intents balance.
+
+18
+00:01:44,000 --> 00:01:48,167
+Your key and every bag key stay in your browser. Our server keeps no logs.
+
+19
+00:01:48,333 --> 00:01:52,867
+Bags trade directly or via our router: 0.30% fee, 1% cap, sells never paused.
+
+20
+00:01:53,333 --> 00:01:57,500
+What we hide: which wallet paid for the bag, and your pocket balance.
+
+21
+00:01:57,500 --> 00:02:01,600
+What we don’t: everything the bag does is public, like any address.
+
+22
+00:02:01,600 --> 00:02:05,400
+NEAR operators could read the pocket. You trust them, and we say so.
+
+23
+00:02:05,833 --> 00:02:10,667
+Delay, split and shielded ZEC make deposits and buys hard to pair.
+
+24
+00:02:10,667 --> 00:02:15,867
+Not a mixer, no pooled funds, no custody. Your own money only.
+
+25
+00:02:16,333 --> 00:02:21,000
+Built for four.meme, Shielded Labs × NoirWallet and NEAR Intents.
+
+26
+00:02:21,000 --> 00:02:25,867
+Open source, tested on a BSC mainnet fork. Check every step yourself.
+
+27
+00:02:26,267 --> 00:02:30,933
+Next: the confidential pocket, a public mainnet run, Nym, OpenFour.

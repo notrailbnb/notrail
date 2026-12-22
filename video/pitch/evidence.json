@@ -1,0 +1,10 @@
+{
+  "_how": "Paste real hashes / addresses here after the first mainnet run, then: bash render.sh (no re-record needed). Empty string = slot shows 'pending'.",
+  "zecTx": "",
+  "nearIntents": "",
+  "bscFund": "",
+  "bscBuy": "",
+  "bscSell": "",
+  "router": "0x3f179B1F3D5362634c19d5aF913C273423A73560",
+  "_router_deploy_tx": "0xc9e4e0f519a91c353aad3acfe0ca3cacff756e180b5203a41d4f4c451ea46eee (block 140865197)"
+}

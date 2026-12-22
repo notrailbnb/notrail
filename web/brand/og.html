@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>notrail og</title>
+<link rel="stylesheet" href="/css/site.css">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#FFD447}
+.og{position:relative;width:1200px;height:630px}
+.og .brand{position:absolute;left:64px;top:52px}
+.og .brand img.mark{width:62px;height:58px}.og .brand img.word{height:38px}
+.og h1{position:absolute;left:64px;top:140px;font-size:76px;max-width:11ch;line-height:1.02}
+.og > svg{position:absolute;left:0;top:0;width:1200px;height:630px;overflow:visible}
+.og .url{position:absolute;right:64px;top:64px;font:800 24px var(--body)}
+.dot{transform-box:fill-box;transform-origin:center}.dot.gone{opacity:0}
+body.banner,body.banner .og{width:1500px;height:500px}
+</style></head><body>
+<div class="og"><a class="brand"><img class="mark" src="/brand/mark.svg" alt=""><img class="word" src="/brand/wordmark.svg" alt=""></a>
+<div class="url">notrail.fun</div>
+<h1>Your wallet never touches the coin.</h1>
+<svg id="s" viewBox="0 0 1200 630"></svg></div>
+<script type="module">
+import { trail } from '/js/trail.js';
+import { coin, zip } from '/js/zip-art.js';
+const svg = document.getElementById('s');
+const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+const person = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FF7AA8"/><circle cx="${cx}" cy="${cy - r * 0.2}" r="${r * 0.3}" fill="#fff"/><path d="M${cx - r * 0.62} ${cy + r * 0.72} c${r * 0.12} -${r * 0.5} ${r * 0.4} -${r * 0.62} ${r * 0.62} -${r * 0.62} s${r * 0.5} ${r * 0.12} ${r * 0.62} ${r * 0.62}" fill="#fff"/>`;
+g.innerHTML = `<g transform="translate(1088 270)">${coin(0,0,52)}</g><circle cx="104" cy="528" r="44" fill="#fff"/>${person(104, 528, 36)}`;
+svg.appendChild(g);
+const t = trail(svg, { d: 'M152 528 C 300 600, 430 470, 590 520 S 860 590, 960 470 S 1040 360, 1060 334', spacing: 25, dotR: 7, seamW: 14, zipSize: 170 });
+t.set(0.5, { eyes: 'open' });
+document.body.dataset.ready = '1';
+</script></body></html>

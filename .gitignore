@@ -1,0 +1,12 @@
+node_modules/
+contracts/artifacts/
+contracts/cache/
+contracts/deployments/*.local.json
+*.env
+.env*
+*.log
+*.wav
+SPEC-ZHH.md
+video/pitch/frames/
+web/brand/shots/
+web/media/notrail-pitch.mp4

@@ -1,0 +1,12 @@
+{
+  "name": "notrail-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "notrail browser engine: pocket keys, NEAR Intents 1Click client, NoirWallet bridge, BNB Chain venue trader, flow state machine",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:live": "LIVE=1 node --test test/*.test.mjs"
+  }
+}

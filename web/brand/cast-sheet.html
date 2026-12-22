@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Zip — cast sheet</title>
+<style>
+@font-face{font-family:Pop;src:url(../fonts/mochiy-pop-one-latin.woff2) format('woff2')}
+@font-face{font-family:Fig;src:url(../fonts/figtree-latin.woff2) format('woff2');font-weight:400 800}
+body{margin:0;background:#F2F0EA;font-family:Fig;color:#1E1A2B;width:1600px}
+header{display:flex;align-items:center;gap:28px;padding:44px 56px 8px}
+header img{height:64px}
+h1{font:400 30px Pop;margin:0;letter-spacing:-.02em}
+p{margin:4px 0 0;font-size:16px;opacity:.65}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:20px;padding:28px 56px}
+.c{background:#fff;border-radius:28px;padding:14px 14px 16px;text-align:center}
+.c.b{background:#FFD447}
+.c img{width:100%;display:block}
+.c span{font:600 15px Fig}
+.marks{display:flex;gap:20px;padding:0 56px 48px;align-items:center}
+.marks .c{width:200px}
+.marks .w{flex:1;background:#FFD447;border-radius:28px;height:232px;display:grid;place-items:center}
+.marks .w img{height:96px}
+</style></head><body>
+<header><img src="mark.svg" alt=""><div><h1>Zip, the notrail mascot</h1><p>Soft plush in ink · gold zipper mouth · the pull is a little Z · zips the trail shut</p></div></header>
+<div class="grid" id="g"></div>
+<div class="marks">
+  <div class="c"><img src="mark-butter.svg" alt=""><span>app icon</span></div>
+  <div class="c" style="background:#1E1A2B"><img src="mark-ink.svg" alt=""><span style="color:#fff">on ink</span></div>
+  <div class="w"><img src="wordmark.svg" alt="notrail"></div>
+</div>
+<script type="module">
+const names=['idle','wave','coin','bag','shush','sleep','surprised','zip-0','zip-1','zip-2'];
+const labels={'zip-0':'zipping · 1/3','zip-1':'zipping · 2/3','zip-2':'zipping · 3/3'};
+document.getElementById('g').innerHTML=names.map((n,i)=>`<div class="c ${i%3==1?'b':''}"><img src="zip/${n}.svg" alt=""><span>${labels[n]||n}</span></div>`).join('');
+</script></body></html>

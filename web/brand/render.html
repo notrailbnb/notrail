@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>notrail icon</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}img{display:block}</style></head><body>
+<script>
+const q = new URLSearchParams(location.search); const size = +q.get('size') || 512; const kind = q.get('kind') || 'icon';
+document.documentElement.style.width = document.documentElement.style.height = size + 'px';
+const img = new Image(); img.width = img.height = size;
+img.src = kind === 'mark' ? '/brand/mark.svg' : kind === 'ink' ? '/brand/mark-ink.svg' : '/brand/mark-butter.svg';
+if (kind === 'mark') { img.style.width = size + 'px'; img.style.height = 'auto'; img.style.marginTop = (size * 0.03) + 'px'; }
+document.body.appendChild(img);
+</script></body></html>

@@ -1,0 +1,22 @@
+{
+  "name": "notrail-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "notrail.fun — NotrailRouter: one-call buy/sell for one-time bag addresses on four.meme, flap.sh and PancakeSwap V2 (BNB Chain)",
+  "license": "MIT",
+  "scripts": {
+    "build": "hardhat compile",
+    "test": "hardhat test",
+    "test:fork": "hardhat test test-fork/router.fork.js",
+    "deploy:dry": "hardhat run scripts/deploy.js --network bsc",
+    "deploy:fork": "NOTRAIL_FORK=1 CONFIRM_MAINNET=1 hardhat run scripts/deploy.js",
+    "verify:sourcify": "node scripts/verify-sourcify.js bsc"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1"
+  },
+  "devDependencies": {
+    "hardhat": "2.29.1",
+    "@nomicfoundation/hardhat-toolbox": "5.0.0"
+  }
+}

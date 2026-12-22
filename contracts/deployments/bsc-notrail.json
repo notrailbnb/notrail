@@ -1,0 +1,58 @@
+{
+  "project": "notrail",
+  "network": "bsc",
+  "chainId": 56,
+  "deployedAt": "2026-12-22T16:31:18.012Z",
+  "block": 140865197,
+  "deployer": "0xCEA1b431ed41A4A4B0508d5aeD9344367f88e5F4",
+  "owner": "0x9AA65D42656459cDc22243C194d9EFcF84D62940",
+  "treasury": "0x9AA65D42656459cDc22243C194d9EFcF84D62940",
+  "feeBps": 30,
+  "venues": {
+    "fourTokenManager": "0x5c952063c7fc8610ffdb798152d69f0b9550762b",
+    "flapPortal": "0xe2ce6ab80874fa9fa2aae65d277dd6b8e65c9de0",
+    "pancakeV2Router": "0x10ED43C718714eb63d5aA57B78B54704E256024E",
+    "wbnb": "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"
+  },
+  "contracts": {
+    "NotrailRouter": {
+      "address": "0x3f179B1F3D5362634c19d5aF913C273423A73560",
+      "tx": "0xc9e4e0f519a91c353aad3acfe0ca3cacff756e180b5203a41d4f4c451ea46eee",
+      "args": [
+        "0x9AA65D42656459cDc22243C194d9EFcF84D62940",
+        "0x9AA65D42656459cDc22243C194d9EFcF84D62940",
+        30,
+        "0x5c952063c7fc8610ffdb798152d69f0b9550762b",
+        "0xe2ce6ab80874fa9fa2aae65d277dd6b8e65c9de0",
+        "0x10ED43C718714eb63d5aA57B78B54704E256024E"
+      ]
+    }
+  },
+  "gasUsed": "1898653",
+  "gasPriceGwei": "0.05",
+  "compiler": {
+    "version": "0.8.24",
+    "settings": {
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "viaIR": true,
+      "evmVersion": "cancun",
+      "outputSelection": {
+        "*": {
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ],
+          "": [
+            "ast"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+Fonts in this folder are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+Latin subsets as served by Google Fonts (fonts.gstatic.com), self-hosted here.
+- mochiy-pop-one-latin.woff2 — Mochiy Pop One, Copyright 2021 The Mochiy Pop Project Authors (https://github.com/fontdasu/Mochiypop).
+- figtree-latin.woff2 — Figtree (variable wght 300–900), Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
+- jetbrains-mono-500-latin.woff2 — JetBrains Mono 500, Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono).

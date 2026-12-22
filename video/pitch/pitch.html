@@ -1,0 +1,1094 @@
+<!doctype html><meta charset="utf-8"><title>notrail pitch</title>
+<style>
+@font-face { font-family: 'Pop'; src: url('/web/fonts/mochiy-pop-one-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Fig'; src: url('/web/fonts/figtree-latin.woff2') format('woff2'); font-weight: 300 900; }
+@font-face { font-family: 'Mono'; src: url('/web/fonts/jetbrains-mono-500-latin.woff2') format('woff2'); font-weight: 500; }
+html,body{margin:0;background:#1E1A2B;overflow:hidden}canvas{display:block}
+</style>
+<body><canvas id="c"></canvas>
+<script type="module">
+// notrail hackathon pitch — ~2:37, 30 fps, 16:9 only. Deterministic: frame N always renders the same picture.
+// Units: px at 1080 on the short side, origin = frame centre. The opening (trail + brand + promise) is the launch film's
+// (../film/film.html, copied here). The demo scene plays the REAL app: live public mode recorded by record-live.mjs
+// (G:/notrail-render/pitch/ui-live) and the labelled simulation (/app?demo, G:/notrail-render/pitch/ui-sim).
+// Receipts come from evidence.json (empty = "pending"). Every string, colour, narration line and sound cue lives here.
+import { zip, coin as coinSVG, bag as bagSVG } from '/web/js/zip-art.js';
+import { WORDMARK_D, WORDMARK_VIEWBOX } from '/web/js/wordmark-path.js';
+
+const Q = new URLSearchParams(location.search);
+const W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080), V = false, S = Math.min(W, H) / 1080;
+const HW = W / 2 / S, HH = H / 2 / S;
+const FPS = 30;
+const C = { butter: '#FFD447', butterDeep: '#E9B92A', ink: '#1E1A2B', ink2: '#4E4960', ink3: '#807B8F', paper: '#FFFFFF', fog: '#F2F0EA', fogDeep: '#E4E1D7',
+  blush: '#FF7AA8', mint: '#5ED6A0', mintDeep: '#1F9A62', mintSoft: '#DDF6EA', trail: '#FF5A3C', trailDeep: '#D9391C', trailSoft: '#FFE6E0', gold: '#FFD447', goldDeep: '#D69E14', goldLine: '#A8780A' };
+const FD = "'Pop', sans-serif", FB = "'Fig', sans-serif", FM = "'Mono', monospace";
+const DOMAIN = 'notrail.fun';
+
+// ================================================================ from the launch film (helpers, trail, Zip)
+// ---------------------------------------------------------------- math
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const e3 = (u) => 1 - Math.pow(1 - clamp(u), 3);
+const e5 = (u) => 1 - Math.pow(1 - clamp(u), 5);
+const ein = (u) => Math.pow(clamp(u), 3);
+const cio = (u) => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const back = (u, s = 1.7) => { u = clamp(u) - 1; return u * u * ((s + 1) * u + s) + 1; };
+// damped spring 0→1 settle, for squash: returns offset that starts at 1 and rings down
+const ring = (t, k = .22, w = .55) => (t < 0 ? 0 : Math.exp(-k * t) * Math.cos(w * t));
+const rnd = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7 + 74.7) * 43758.5453; return x - Math.floor(x); };
+const L = (h, v) => (V ? v : h);
+
+// ---------------------------------------------------------------- canvas
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingQuality = 'high';
+const SFX = [];
+const sfx = (f, kind, v = 1) => SFX.push([Math.round(f), kind, +(+v).toFixed(3)]);
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); }
+function bg(col) { ctx.fillStyle = col; ctx.fillRect(-HW - 8, -HH - 8, HW * 2 + 16, HH * 2 + 16); }
+
+// ---------------------------------------------------------------- images
+const CACHE = new Map();
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + src.slice(0, 80))); i.src = src; }); }
+async function svgCanvas(svg, px) {
+  if (CACHE.has(svg)) return CACHE.get(svg);
+  const vb = svg.match(/viewBox="([^"]+)"/)[1].trim().split(/[\s,]+/).map(Number);
+  const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+  const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * vb[3] / vb[2]);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  CACHE.set(svg, c); return c;
+}
+// Zip from the site's generator. ground = feet; size = the 240-unit art box in film px
+async function drawZip(x, y, size, o = {}) {
+  const z = Math.round(clamp(o.zip ?? 1) * 24) / 24;
+  const look = o.look ? o.look.map((v) => Math.round(v * 20) / 20) : undefined;
+  const c = await svgCanvas(zip({ pose: o.pose || 'idle', zip: z, eyes: o.eyes, look, shadow: false }), 720);
+  const sx = o.sx ?? 1, sy = o.sy ?? 1, k = size / 240;
+  if (o.shadow !== false) { ctx.save(); ctx.globalAlpha = (o.a ?? 1) * .12 * clamp(1 - (o.lift || 0) / 300); ctx.fillStyle = o.shadowCol || C.ink; ctx.beginPath(); ctx.ellipse(x, y + 4, Math.max(1, 76 * k * sx * clamp(1 - (o.lift || 0) / 700)), 8 * k, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha = o.a ?? 1; ctx.translate(x, y - (o.lift || 0)); ctx.rotate(o.rot || 0); ctx.scale(k * sx, k * sy);
+  if (o.rim) ctx.drawImage(rimOf(c, o.rim), -120, -222, 240, 240);
+  ctx.drawImage(c, -120, -222, 240, 240); ctx.restore();
+}
+// a solid outline around Zip for dark backgrounds (like the brand's "on ink" mark)
+const RIMS = new Map();
+function rimOf(c, col) {
+  const key = c; if (RIMS.has(key)) return RIMS.get(key);
+  const r = document.createElement('canvas'); r.width = c.width; r.height = c.height; const g = r.getContext('2d');
+  const d = c.width / 240 * 4.5;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; g.drawImage(c, Math.cos(a) * d, Math.sin(a) * d); }
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, r.width, r.height);
+  RIMS.set(key, r); return r;
+}
+async function drawCoin(x, y, r) { const c = await svgCanvas(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 68">${coinSVG(0, 0, 28)}</svg>`, 256); const k = r / 28; ctx.drawImage(c, x - 32 * k, y - 32 * k, 64 * k, 68 * k); }
+async function drawBag(x, y, s) { const c = await svgCanvas(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -36 72 72">${bagSVG(0, 0, 1)}</svg>`, 256); ctx.drawImage(c, x - 36 * s, y - 36 * s, 72 * s, 72 * s); }
+// (app screen images: see the demo scene)
+const WM = { path: new Path2D(WORDMARK_D), vb: WORDMARK_VIEWBOX.split(' ').map(Number) };
+
+// ---------------------------------------------------------------- type
+function text(s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.px || 26}px ${o.fam || FB}`; ctx.letterSpacing = (o.ls || 0) + 'px';
+  ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'alphabetic';
+  ctx.save(); ctx.globalAlpha = (o.a ?? 1) * ctx.globalAlpha; ctx.fillStyle = o.col || C.ink; ctx.fillText(s, x, y); ctx.restore();
+  const w = ctx.measureText(s).width; ctx.textAlign = 'left'; ctx.letterSpacing = '0px'; return w;
+}
+function fit(lines, px, maxW) { ctx.font = `${px}px ${FD}`; ctx.letterSpacing = (-px * .025) + 'px'; const m = Math.max(...lines.map((l) => ctx.measureText(l.replace(/[*^]/g, '')).width)); ctx.letterSpacing = '0px'; return m > maxW ? Math.floor(px * maxW / m) : px; }
+// display headline: each word rises in on a soft ease. '*word' gets a mint band (private things), '^word' a butter band.
+function head(lines, x, y, o = {}) {
+  const px = o.px || 100, lh = o.lh || px * 1.06, f = o.f, t0 = o.t0 || 0, st = o.stagger ?? 2;
+  ctx.font = `${px}px ${FD}`; ctx.letterSpacing = (-px * .025) + 'px'; ctx.textBaseline = 'alphabetic';
+  const sp = ctx.measureText(' ').width * .9; let k = 0;
+  const out = o.out != null ? e3((f - o.out) / 7) : 0;
+  lines.forEach((ln, li) => {
+    const ws = ln.split(' '), wl = ws.map((w) => ctx.measureText(w.replace(/^[*^]/, '')).width);
+    const tot = wl.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+    let cx = o.align === 'center' ? x - tot / 2 : o.align === 'right' ? x - tot : x;
+    ws.forEach((w, i) => {
+      const u = e5((f - t0 - k * st) / 13); k++;
+      if (u > 0 && out < 1) {
+        const word = w.replace(/^[*^]/, ''), by = y + li * lh;
+        ctx.save(); ctx.globalAlpha = clamp(u * 1.6) * (1 - out);
+        ctx.translate(0, (1 - u) * px * .55 - out * px * .3);
+        if (w[0] === '*' || w[0] === '^') {
+          const bu = e3((f - t0 - k * st - 7) / 12);
+          ctx.fillStyle = w[0] === '*' ? C.mint : C.butter; rr(cx - px * .1, by - px * .42, (wl[i] + px * .2) * bu, px * .5, px * .14); ctx.fill();
+        }
+        ctx.fillStyle = o.col || C.ink; ctx.textAlign = 'left'; ctx.fillText(word, cx, by); ctx.restore();
+      }
+      cx += wl[i] + sp;
+    });
+  });
+  ctx.letterSpacing = '0px';
+  return lines.length * lh;
+}
+// soft caption that fades/rises in
+function cap(s, x, y, f, t0, o = {}) { const u = e5((f - t0) / 12), out = o.out != null ? e3((f - o.out) / 7) : 0; if (u <= 0 || out >= 1) return; ctx.save(); ctx.globalAlpha = u * (1 - out); ctx.translate(0, (1 - u) * 18); text(s, x, y, o); ctx.restore(); }
+
+// ---------------------------------------------------------------- the trail (same geometry rules as web/js/trail.js)
+function mkPath(segs) {
+  const pts = [[segs[0][0][0], segs[0][0][1], 0]];
+  for (const [p0, c1, c2, p1] of segs) for (let i = 1; i <= 240; i++) {
+    const t = i / 240, m = 1 - t;
+    const x = m * m * m * p0[0] + 3 * m * m * t * c1[0] + 3 * m * t * t * c2[0] + t * t * t * p1[0];
+    const y = m * m * m * p0[1] + 3 * m * m * t * c1[1] + 3 * m * t * t * c2[1] + t * t * t * p1[1];
+    const q = pts[pts.length - 1]; pts.push([x, y, q[2] + Math.hypot(x - q[0], y - q[1])]);
+  }
+  const total = pts[pts.length - 1][2];
+  const at = (s) => {
+    s = clamp(s, 0, total); let lo = 0, hi = pts.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid][2] < s) lo = mid; else hi = mid; }
+    const a = pts[lo], b = pts[hi], u = (s - a[2]) / Math.max(1e-6, b[2] - a[2]);
+    return { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  };
+  const trace = (s0, s1) => { ctx.beginPath(); let first = true; for (const p of pts) { if (p[2] < s0) continue; if (p[2] > s1) break; if (first) { ctx.moveTo(p[0], p[1]); first = false; } else ctx.lineTo(p[0], p[1]); } const e = at(s1); if (!first) ctx.lineTo(e.x, e.y); };
+  return { pts, total, at, trace };
+}
+const TR = { spacing: L(34, 36), dotR: L(9, 9.5), seamW: L(19, 20) };
+// u: how far the red trail has been drawn (0..1); z: how far the zipper has closed it (0..1)
+function drawTrail(P, u, z, o = {}) {
+  const Lz = z * P.total, Lu = u * P.total, sp = TR.spacing;
+  // seam
+  if (Lz > 1) {
+    ctx.save(); ctx.globalAlpha = o.seamA ?? 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    P.trace(0, Lz); ctx.strokeStyle = C.ink; ctx.lineWidth = TR.seamW + 7; ctx.stroke();
+    ctx.lineCap = 'butt'; P.trace(0, Lz); ctx.strokeStyle = C.gold; ctx.lineWidth = TR.seamW - 1; ctx.setLineDash([5, 4.4]); ctx.stroke(); ctx.setLineDash([]);
+    P.trace(0, Lz); ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2; ctx.stroke(); ctx.restore();
+  }
+  // dots
+  let i = 0;
+  for (let s = sp * .5; s < P.total - sp * .3; s += sp, i++) {
+    const appear = (Lu - s) / (sp * 2.4); if (appear <= 0) continue;
+    const gone = clamp((Lz - s + 6) / (sp * 1.2));
+    const sc = back(appear, 2.6) * (1 - ein(gone));
+    if (sc <= .01) continue;
+    const p = P.at(s);
+    ctx.fillStyle = o.dotCol || C.trail; ctx.beginPath(); ctx.arc(p.x, p.y, TR.dotR * sc, 0, TAU); ctx.fill();
+  }
+}
+// the zipper slider + its Z pull (web/js/trail.js shapes, ×1.4)
+const SLIDER = new Path2D('M-15 -13 H15 L11 13 H-11 Z'), PULL = new Path2D('M-13 21 h26 v30 h-26 Z'), ZPATH = new Path2D('M-6 28.5 H6 L-6 43.5 H6');
+function drawSlider(x, y, ang, sc = 1, swing = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1.45 * sc, 1.45 * sc); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.save(); ctx.rotate(swing);
+  ctx.strokeStyle = C.goldLine; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 17, 4.5, 0, TAU); ctx.stroke();
+  ctx.fillStyle = C.gold; rr(-13, 21, 26, 30, 8); ctx.fill(); ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.lineWidth = 3.4; ctx.stroke(ZPATH); ctx.restore();
+  ctx.fillStyle = C.gold; ctx.fill(SLIDER); ctx.strokeStyle = C.goldLine; ctx.lineWidth = 2.2; ctx.stroke(SLIDER);
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-9, -8); ctx.lineTo(9, -8); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- cards (landing hero cards, film-sized)
+function card(x, y, w, h, rim, o = {}) {
+  ctx.fillStyle = o.shadow || 'rgba(30,26,43,.14)'; rr(x, y + 9, w, h, 34); ctx.fill();
+  ctx.fillStyle = C.paper; rr(x, y, w, h, 34); ctx.fill();
+  if (rim) { ctx.strokeStyle = rim; ctx.lineWidth = 4; rr(x, y, w, h, 34); ctx.stroke(); }
+}
+function person(cx, cy, r) {
+  ctx.fillStyle = C.blush; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+  ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(cx, cy - r * .2, r * .3, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx - r * .62, cy + r * .72); ctx.bezierCurveTo(cx - r * .5, cy + r * .22, cx - r * .22, cy + r * .1, cx, cy + r * .1); ctx.bezierCurveTo(cx + r * .22, cy + r * .1, cx + r * .5, cy + r * .22, cx + r * .62, cy + r * .72); ctx.closePath(); ctx.fill();
+}
+function mix(a, b, t) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], clamp(t)))).join(',')})`; }
+// wallet card, local box 400×260 at (x, y). st: { btn (0..1 shown), press, linked (0..1), free (0..1) }
+function walletCard(x, y, st) {
+  const rim = st.free > 0 ? mix(C.trail, C.mint, st.free) : st.linked > 0 ? mix('#E4E1D7', C.trail, st.linked) : C.fogDeep;
+  card(x, y, 400, 260, rim);
+  person(x + 66, y + 66, 36);
+  text('Your wallet', x + 120, y + 60, { px: 30, w: 800 });
+  text('0x7a3c…f19e', x + 121, y + 94, { px: 22, fam: FM, w: 500, col: C.ink2 });
+  text('2.40 BNB', x + 34, y + 166, { px: 46, fam: FD, ls: -1 });
+  if (st.btn > 0) {
+    const pr = st.press || 0;
+    ctx.save(); ctx.globalAlpha = st.btn; ctx.translate(0, pr * 4);
+    ctx.fillStyle = '#000'; rr(x + 34, y + 192 + 5 - pr * 4, 214, 50, 25); ctx.fill();
+    ctx.fillStyle = C.ink; rr(x + 34, y + 192, 214, 50, 25); ctx.fill();
+    text('Buy $NOODLE', x + 141, y + 225, { px: 22, w: 800, col: C.paper, align: 'center' }); ctx.restore();
+  }
+  const lk = clamp(st.linked) * (1 - clamp(st.free * 2)), fr = clamp(st.free * 2 - 1);
+  if (lk > 0) text('Linked to $NOODLE', x + 34, y + 226 + (1 - lk) * 10, { px: 25, w: 800, col: C.trailDeep, a: lk });
+  if (fr > 0) text('Not linked to it', x + 34, y + 226 + (1 - fr) * 10, { px: 25, w: 800, col: C.mintDeep, a: fr });
+}
+async function coinCard(x, y, st) {
+  const rim = st.free > 0 ? mix(C.trail, C.mint, st.free) : st.linked > 0 ? mix('#E4E1D7', C.trail, st.linked) : C.fogDeep;
+  card(x, y, 400, 280, rim);
+  await drawCoin(x + 70, y + 70, 40);
+  text('$NOODLE', x + 126, y + 74, { px: 38, fam: FD, ls: -1 });
+  text('on four.meme', x + 127, y + 106, { px: 22, w: 600, col: C.ink2 });
+  ctx.fillStyle = C.fog; ctx.fillRect(x + 32, y + 140, 336, 3);
+  text('Held by', x + 34, y + 180, { px: 22, w: 600, col: C.ink2 });
+  const lk = clamp(st.linked) * (1 - clamp(st.free * 2)), fr = clamp(st.free * 2 - 1);
+  if (lk < 1 && fr <= 0) text('—', x + 34, y + 222, { px: 24, w: 600, col: C.ink3, a: 1 - lk });
+  if (lk > 0) { text('0x7a3c…f19e', x + 34, y + 218 + (1 - lk) * 8, { px: 24, fam: FM, w: 500, col: C.trailDeep, a: lk }); text('your wallet', x + 34, y + 252 + (1 - lk) * 8, { px: 22, w: 700, col: C.trailDeep, a: lk }); }
+  if (fr > 0) { text('0x51e2…a07c', x + 34, y + 218 + (1 - fr) * 8, { px: 24, fam: FM, w: 500, col: C.ink, a: fr }); text('a fresh bag, no history', x + 34, y + 252 + (1 - fr) * 8, { px: 22, w: 700, col: C.mintDeep, a: fr }); }
+}
+
+// ---------------------------------------------------------------- watchers (landing "who sees your buy": copy bot, tracker, whale)
+function pupil(x, y, r, look, reach) { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x + look[0] * reach, y + look[1] * reach, r, 0, TAU); ctx.fill(); ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(x + look[0] * reach - r * .35, y + look[1] * reach - r * .4, r * .32, 0, TAU); ctx.fill(); }
+function watcher(kind, x, y, sc, look, o = {}) {
+  if (sc <= .01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(sc, sc);
+  ctx.fillStyle = 'rgba(30,26,43,.14)'; ctx.beginPath(); ctx.arc(0, 7, 54, 0, TAU); ctx.fill();
+  ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(0, 0, 54, 0, TAU); ctx.fill();
+  ctx.strokeStyle = C.trail; ctx.lineWidth = 4; ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (kind === 'bot') {
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -32); ctx.stroke();
+    ctx.fillStyle = C.trail; ctx.beginPath(); ctx.arc(0, -34, 6, 0, TAU); ctx.fill();
+    ctx.fillStyle = C.ink; rr(-30, -20, 60, 46, 15); ctx.fill();
+    for (const ex of [-12, 12]) { ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(ex, 1, 9.5, 0, TAU); ctx.fill(); pupil(ex, 1, 4.6, look, 4.2); }
+    ctx.fillStyle = C.ink; rr(-34, -6, 6, 16, 3); ctx.fill(); rr(28, -6, 6, 16, 3); ctx.fill();
+  } else if (kind === 'eye') {
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(-36, 0); ctx.quadraticCurveTo(0, -38, 36, 0); ctx.quadraticCurveTo(0, 38, -36, 0); ctx.fill();
+    ctx.fillStyle = C.paper; ctx.beginPath(); ctx.moveTo(-28, 0); ctx.quadraticCurveTo(0, -29, 28, 0); ctx.quadraticCurveTo(0, 29, -28, 0); ctx.fill();
+    ctx.save(); ctx.clip(); pupil(0, 0, 11.5, look, 9); ctx.restore();
+  } else {
+    // whale: round body, tail flukes, spout
+    ctx.fillStyle = C.ink;
+    ctx.beginPath(); ctx.moveTo(-34, 4); ctx.bezierCurveTo(-34, -22, 14, -24, 22, -2); ctx.lineTo(30, -14); ctx.quadraticCurveTo(40, -16, 38, -6); ctx.quadraticCurveTo(44, 4, 34, 6); ctx.lineTo(24, 6);
+    ctx.bezierCurveTo(18, 24, -34, 26, -34, 4); ctx.fill();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-10, -22); ctx.quadraticCurveTo(-12, -32, -20, -36); ctx.moveTo(-10, -22); ctx.quadraticCurveTo(-8, -32, 0, -36); ctx.stroke();
+    ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(-17, -2, 8, 0, TAU); ctx.fill(); pupil(-17, -2, 4, look, 3.4);
+    ctx.strokeStyle = C.paper; ctx.globalAlpha = .55; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-28, 10); ctx.quadraticCurveTo(-12, 16, 6, 10); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  if (o.label) { const lu = o.labelA ?? 1; ctx.save(); ctx.globalAlpha = lu; text(o.label, x, y + o.labelDy, { px: 25, w: 800, align: 'center', col: C.ink }); ctx.restore(); }
+  if (o.q > 0) { ctx.save(); ctx.translate(x + 78 * sc, y + 4 * sc); ctx.rotate(.18); const s = back(o.q, 2.4); ctx.scale(s, s); text('?', 0, 0, { px: 52, fam: FD, align: 'center', col: C.ink }); ctx.restore(); }
+}
+function dotted(x0, y0, x1, y1, u, col = C.trail) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(d / 15);
+  ctx.fillStyle = col;
+  for (let i = 1; i < n; i++) { const t = i / n; if (t > u) break; ctx.beginPath(); ctx.arc(lerp(x0, x1, t), lerp(y0, y1, t), 4.2, 0, TAU); ctx.fill(); }
+}
+
+// ---------------------------------------------------------------- tap indicator
+function tap(x, y, f, t0) {
+  // finger arrives (t0-10 .. t0), presses (t0 .. t0+5), ripple, leaves
+  const inU = e5((f - t0 + 12) / 10), outU = e3((f - t0 - 12) / 8);
+  if (inU <= 0 || outU >= 1) return;
+  const press = f >= t0 && f < t0 + 6 ? 1 - Math.abs((f - t0 - 2.5) / 3.5) : 0;
+  const rp = (f - t0) / 14;
+  if (rp > 0 && rp < 1) { ctx.save(); ctx.globalAlpha = (1 - rp) * .55; ctx.strokeStyle = C.ink; ctx.lineWidth = 5 * (1 - rp) + 1; ctx.beginPath(); ctx.arc(x, y, 30 + e3(rp) * 46, 0, TAU); ctx.stroke(); ctx.restore(); }
+  const ox = (1 - inU) * 120 + outU * 60, oy = (1 - inU) * 160 + outU * 90;
+  ctx.save(); ctx.globalAlpha = inU * (1 - outU); ctx.translate(x + ox, y + oy); const s = 1 - press * .16; ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(30,26,43,.22)'; ctx.beginPath(); ctx.arc(3, 6, 30, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, TAU); ctx.fill();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------- scenes
+const SC = [];
+const scene = (id, n, draw, o = {}) => SC.push({ id, n, draw, ...o });
+
+// layout of the trail scene (also reused by the promise scene)
+const LAY = V
+  ? { wal: [0, -480], coin: [0, 520], cs: 1.28, segs: [[[0, -300], [300, -190], [-300, -70], [0, 10]], [[0, 10], [300, 90], [-300, 200], [0, 330]]],
+      wat: [[.24, -340, 0, 'bot', 'Copy bot'], [.5, 340, 0, 'eye', 'Tracker'], [.77, -340, 0, 'whale', 'Whale']], zipSize: 210, zipDx: 34 }
+  : { wal: [-640, 70], coin: [640, 70], cs: 1, segs: [[[-440, 80], [-280, 270], [-160, -110], [0, 60]], [[0, 60], [160, 230], [280, -110], [440, 80]]],
+      wat: [[.24, 0, -175, 'bot', 'Copy bot'], [.52, 0, 255, 'eye', 'Tracker'], [.79, 0, -175, 'whale', 'Whale']], zipSize: 220, zipDx: 30 };
+const PATH = mkPath(LAY.segs);
+async function cards(st) {
+  ctx.save(); ctx.translate(LAY.wal[0], LAY.wal[1]); ctx.scale(LAY.cs, LAY.cs); walletCard(-200, -130, st); ctx.restore();
+  ctx.save(); ctx.translate(LAY.coin[0], LAY.coin[1]); ctx.scale(LAY.cs, LAY.cs); await coinCard(-200, -140, st); ctx.restore();
+}
+const toFilm = (lx, ly, c) => [c[0] + lx * LAY.cs, c[1] + ly * LAY.cs];
+const BTN = toFilm(-200 + 141, -130 + 217, LAY.wal);
+
+// ===== 1+2 the trail, the watchers, Zip zips it shut (one continuous shot)
+const A = { tap: 28, snap0: 34, snap1: 58, w: [70, 80, 90], head: 62, headOut: 112, fall: 114, land: 126, cam: 150, blink: 156, shush: 164, grab: 194, ride0: 208, ride1: 262, wipe: 272 };
+const ZIPT = (f) => cio((f - A.ride0) / (A.ride1 - A.ride0));
+scene('trail', 285, async (f) => {
+  bg(C.paper);
+  const push = L(1.04, 1) + .035 * cio(f / 280); ctx.save(); ctx.translate(0, L(-14, 0)); ctx.scale(push, push);
+  const snap = cio((f - A.snap0) / (A.snap1 - A.snap0)), z = ZIPT(f);
+  const zipped = f >= A.ride1 ? 1 : 0;
+  const st = { btn: 1 - e3((f - A.tap - 6) / 6), press: f >= A.tap && f < A.tap + 6 ? 1 : 0, linked: e3((f - A.snap1) / 8), free: e3((f - A.ride1 - 2) / 10) };
+  // cards slide in
+  const cw = e5(f / 18), cc = e5((f - 5) / 18);
+  ctx.save(); ctx.translate(L(-(1 - cw) * 700, 0), L(0, -(1 - cw) * 700)); ctx.globalAlpha = clamp(cw * 2);
+  ctx.translate(LAY.wal[0], LAY.wal[1]); ctx.scale(LAY.cs, LAY.cs); if (f >= A.snap1 && f < A.snap1 + 12) ctx.rotate(ring(f - A.snap1, .3, .9) * -.02); walletCard(-200, -130, st); ctx.restore();
+  ctx.save(); ctx.translate(L((1 - cc) * 700, 0), L(0, (1 - cc) * 700)); ctx.globalAlpha = clamp(cc * 2);
+  ctx.translate(LAY.coin[0], LAY.coin[1]); ctx.scale(LAY.cs, LAY.cs); if (f >= A.snap1) { const k = 1 + ring(f - A.snap1, .25, .8) * .045; ctx.scale(k, k); } await coinCard(-200, -140, st); ctx.restore();
+  tap(BTN[0], BTN[1], f, A.tap);
+  // trail
+  drawTrail(PATH, snap, z);
+  // the trail's head (a bright dot leading the snap)
+  if (snap > 0 && snap < 1) { const p = PATH.at(snap * PATH.total); ctx.fillStyle = C.trailDeep; ctx.beginPath(); ctx.arc(p.x, p.y, TR.dotR * 1.5, 0, TAU); ctx.fill(); }
+  // watchers
+  const zp = PATH.at(z * PATH.total);
+  for (let i = 0; i < 3; i++) {
+    const [t, dx, dy, kind, label] = LAY.wat[i], t0 = A.w[i];
+    const tp = PATH.at(t * PATH.total), wx = (V ? dx : tp.x + dx), wy = (V ? tp.y : dy);
+    const passed = (z * PATH.total - t * PATH.total) / 1; // px past
+    const pf = passed > 0 ? A.ride0 + (A.ride1 - A.ride0) * 0 : 0;
+    const passF = passFrame[i];
+    const pop = back((f - t0) / 9, 2.2), leave = passF ? ein((f - passF - 10) / 8) : 0;
+    const sc = pop * (1 - leave); if (sc <= .01) continue;
+    // look: at the wallet while the trail is fresh, at Zip once Zip is here, lost once the trail is gone
+    let tgt = f < A.land ? LAY.wal : [zp.x + (z > 0 ? 0 : LAY.zipDx), zp.y - 80];
+    let lx = tgt[0] - wx, ly = tgt[1] - wy, ln = Math.hypot(lx, ly) || 1, look = [lx / ln, ly / ln];
+    if (passF && f > passF) look = [Math.sin((f - passF) * .55 + i), Math.cos((f - passF) * .4 + i * 2) * .7];
+    const bob = Math.sin(f * .16 + i * 2) * 5;
+    const tu = e3((f - t0 - 3) / 10) * (1 - (passF ? e3((f - passF) / 6) : 0));
+    const edge = [wx - (wx - tp.x) / Math.hypot(wx - tp.x, wy - tp.y) * -60, 0];
+    // tendril from the badge to the trail
+    if (tu > 0) { const d = Math.hypot(tp.x - wx, tp.y - wy), ex = wx + (tp.x - wx) / d * 62, ey = wy + bob + (tp.y - wy) / d * 62; dotted(ex, ey, tp.x, tp.y, tu); }
+    watcher(kind, wx, wy + bob, sc, look, { rot: look[0] * .08, label, labelDy: V ? 98 : (dy < 0 ? -78 : 100), labelA: clamp((f - t0 - 4) / 6) * (1 - leave), q: passF ? (f - passF) / 6 : 0 });
+  }
+  // headline
+  if (V) head(['Every buy', 'leaves a ^trail.'], 0, -800, { px: fit(['leaves a trail.'], 104, 960), f, t0: A.head, align: 'center', out: A.headOut });
+  else head(['Every buy leaves a ^trail.'], 0, -345, { px: fit(['Every buy leaves a trail.'], 104, 1640), f, t0: A.head, align: 'center', out: A.headOut });
+  // the slider sits at the start of the trail once Zip arrives, then rides
+  const sp = back((f - A.land + 2) / 8, 2);
+  if (sp > 0) { const p = PATH.at(Math.max(.5, z * PATH.total)); const sw = Math.sin(f * .5) * .25 * (z > 0 && z < 1 ? 1 : .2); drawSlider(p.x, p.y, (p.ang - (V ? Math.PI / 2 : 0)) * .6, sp, sw); }
+  await zipActor(f, z);
+  ctx.restore();
+  cap('Illustrative coin and numbers', L(-HW + 56, 0), HH - L(46, 70), f, 10, { px: L(22, 26), w: 700, col: C.ink3, align: L('left', 'center') });
+  // butter wipe out of Zip
+  const wu = e3((f - A.wipe) / 13);
+  if (wu > 0) { const p = PATH.at(PATH.total); ctx.fillStyle = C.butter; ctx.beginPath(); ctx.arc(p.x * push, (p.y - 90) * push + L(-14, 0), wu * 2600, 0, TAU); ctx.fill(); }
+}, { sfx(f0) {
+  sfx(f0 + 1, 'whoosh', .5); sfx(f0 + 6, 'whoosh', .4); sfx(f0 + A.tap, 'tap', 1);
+  const n = Math.floor((PATH.total - TR.spacing * .8) / TR.spacing);
+  for (let i = 0; i < n; i += 2) { const s = TR.spacing * (.5 + i); let ff = A.snap0; while (cio((ff - A.snap0) / (A.snap1 - A.snap0)) * PATH.total < s && ff < A.snap1) ff++; sfx(f0 + ff, 'dot', i / n); }
+  sfx(f0 + A.snap1, 'snap', 1);
+  A.w.forEach((t, i) => sfx(f0 + t, 'pop', .8 + i * .1));
+  sfx(f0 + A.head, 'word', .6);
+  sfx(f0 + A.fall - 6, 'fall', 1); sfx(f0 + A.land, 'land', 1); sfx(f0 + A.blink, 'blink', .6);
+  sfx(f0 + A.shush, 'shh', 1); sfx(f0 + A.grab, 'hop', .8); sfx(f0 + A.grab + 9, 'tick2', .8);
+  sfx(f0 + A.ride0, 'zip', (A.ride1 - A.ride0) / FPS);
+  passFrame.forEach((p) => sfx(f0 + p + 10, 'poof', .7));
+  sfx(f0 + A.ride1, 'clack', 1); sfx(f0 + A.ride1 + 2, 'ding', 1);
+  sfx(f0 + A.wipe, 'whoosh', 1);
+} });
+const passFrame = LAY.wat.map(([t]) => { for (let ff = A.ride0; ff <= A.ride1; ff++) if (ZIPT(ff) >= t) return ff; return A.ride1; });
+
+async function zipActor(f, z) {
+  if (f < A.fall) return;
+  const size = LAY.zipSize, p0 = PATH.at(.5);
+  const ride = z > 0, p = PATH.at(Math.max(.5, z * PATH.total));
+  const dx = LAY.zipDx - z * (LAY.zipDx + L(80, 60));
+  let x = p.x + (V ? dx : dx), y = p.y - 24, lift = 0, sx = 1, sy = 1, rot = 0;
+  if (V) { x = p.x + lerp(175, 300, z); y = p.y + lerp(84, -10, z); }
+  let pose = 'surprised', eyes, look = L([.7, -.25], [-.4, .6]), zp = .35;
+  if (f < A.land) { const u = ein((f - A.fall) / (A.land - A.fall)); lift = (1 - u) * 760; sx = .9; sy = 1.14; }
+  else { const t = f - A.land; const r = ring(t, .2, .6); sx = 1 + r * .2; sy = 1 - r * .2; }
+  if (f >= A.cam) { pose = 'idle'; look = [0, 0]; eyes = 'open'; zp = .35; }
+  if (f >= A.blink && f < A.blink + 3) eyes = 'closed';
+  if (f >= A.shush) { pose = 'shush'; eyes = undefined; look = [.1, 0]; zp = .2; const t = f - A.shush; const r = ring(t, .25, .7); sx *= 1 + r * .08; sy *= 1 - r * .08; }
+  if (f >= A.grab) {
+    pose = 'zipping'; zp = .04; eyes = 'open'; look = L([.6, .5], [.3, .8]);
+    const t = f - A.grab; // anticipation squash, little hop onto the slider
+    if (t < 5) { sy *= 1 - .14 * Math.sin(Math.PI * t / 10); sx *= 1 + .1 * Math.sin(Math.PI * t / 10); }
+    else if (t < 14) lift = Math.sin(Math.PI * (t - 5) / 9) * 70;
+    else { const r = ring(t - 14, .3, .8); sx *= 1 + r * .12; sy *= 1 - r * .12; }
+  }
+  if (ride) {
+    zp = lerp(.04, 1, z); const sp = clamp(Math.abs(ZIPT(f + 1) - ZIPT(f - 1)) * 30);
+    rot = Math.sin(p.ang) * L(.18, 0) + L(.1, -.06) * sp + Math.sin(f * .9) * .03 * sp;
+    if (V) rot = Math.cos(p.ang) * -.2 * sp;
+    lift += Math.abs(Math.sin(f * .55)) * 10 * sp;
+    look = V ? [Math.cos(p.ang) * .6, .7] : [.7, Math.sin(p.ang) * .7];
+  }
+  if (f >= A.ride1) { pose = 'idle'; zp = 1; eyes = 'happy'; const t = f - A.ride1; lift = t < 10 ? Math.sin(Math.PI * t / 10) * 40 : 0; if (t >= 10) { const r = ring(t - 10, .3, .8); sx = 1 + r * .1; sy = 1 - r * .1; } if (t > 4) pose = 'wave'; }
+  await drawZip(x, y, size, { pose, zip: zp, eyes, look, lift, sx, sy, rot });
+  // "shh"
+  if (f >= A.shush && f < A.grab + 6) {
+    const t = f - A.shush; const out = e3((f - A.grab) / 6);
+    const s = 'shh…', bx = x + L(-190, 92), by = y - size * L(1.0, .92);
+    ctx.save(); ctx.font = `64px ${FD}`; let cx = bx;
+    for (let i = 0; i < s.length; i++) { const u = back((t - i * 3) / 7, 2.4); if (u > 0) { ctx.save(); ctx.globalAlpha = clamp(u) * (1 - out); ctx.translate(cx, by - i * 6 - t * .6); ctx.scale(u, u); ctx.fillStyle = C.ink; ctx.fillText(s[i], 0, 0); ctx.restore(); } cx += ctx.measureText(s[i]).width; }
+    ctx.restore();
+  }
+}
+
+// ================================================================ pitch helpers
+const NARR_PX = 42, NARR_Y = HH - 50, NARR_MAXW = 1640;
+// word-wrap for card bodies; returns the lines
+function wrap(s, maxW, px, w = 600, fam = FB) {
+  ctx.font = `${w} ${px}px ${fam}`; const out = []; let cur = '';
+  for (const word of String(s).split(' ')) { const t = cur ? cur + ' ' + word : word; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = word; } else cur = t; }
+  if (cur) out.push(cur); return out;
+}
+function para(s, x, y, maxW, o = {}) {
+  const px = o.px || 30, lh = o.lh || px * 1.3, lines = wrap(s, maxW, px, o.w || 600, o.fam || FB);
+  lines.forEach((l, i) => text(l, x, y + i * lh, { ...o, px }));
+  return lines.length * lh;
+}
+function chapter(label, f, o = {}) {
+  const u = e5((f - 2) / 12); if (u <= 0) return;
+  ctx.save(); ctx.globalAlpha = u; ctx.translate((1 - u) * -30, 0);
+  ctx.fillStyle = o.bar || C.butter; rr(-HW + 60, -HH + 44, 44, 10, 5); ctx.fill();
+  text(label, -HW + 116, -HH + 56, { px: 26, w: 800, ls: 3, col: o.col || C.ink3 });
+  ctx.restore();
+}
+function tagBox(s, x, y, bg, fg, o = {}) {
+  const px = o.px || 30; ctx.font = `800 ${px}px ${FB}`; ctx.letterSpacing = '1px';
+  const w = ctx.measureText(s).width + px * 1.2, h = px * 1.75; ctx.letterSpacing = '0px';
+  const ax = o.align === 'center' ? x - w / 2 : x;
+  ctx.fillStyle = bg; rr(ax, y - h / 2, w, h, o.r ?? 14); ctx.fill();
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = 3; ctx.stroke(); }
+  text(s, ax + px * .6, y + px * .36, { px, w: 800, ls: 1, col: fg });
+  return w;
+}
+function ringRect(x, y, w, h, u, col = C.mintDeep, o = {}) {
+  if (u <= 0) return; const g = (o.g ?? 8) * (2 - u);
+  ctx.save(); ctx.globalAlpha = clamp(u); ctx.strokeStyle = col; ctx.lineWidth = o.lw || 4; rr(x - g, y - g, w + g * 2, h + g * 2, (o.r ?? 18) + g); ctx.stroke(); ctx.restore();
+}
+// flowing dotted arrow (dots travel along it)
+function flow(x0, y0, x1, y1, u, f, o = {}) {
+  if (u <= 0) return;
+  const d = Math.hypot(x1 - x0, y1 - y0), sp = o.sp || 22, ang = Math.atan2(y1 - y0, x1 - x0), len = d * clamp(u);
+  ctx.fillStyle = o.col || C.ink;
+  for (let s = (f * (o.speed ?? 1.2)) % sp; s < len - 14; s += sp) { ctx.beginPath(); ctx.arc(x0 + Math.cos(ang) * s, y0 + Math.sin(ang) * s, o.r || 5, 0, TAU); ctx.fill(); }
+  const hx = x0 + Math.cos(ang) * len, hy = y0 + Math.sin(ang) * len;
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); ctx.strokeStyle = o.col || C.ink; ctx.lineWidth = o.lw || 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-14, -13); ctx.lineTo(0, 0); ctx.lineTo(-14, 13); ctx.stroke(); ctx.restore();
+}
+function flowPath(P, u, f, o = {}) {
+  if (u <= 0) return; const sp = o.sp || 24, len = P.total * clamp(u);
+  ctx.fillStyle = o.col || C.ink;
+  for (let s = (f * (o.speed ?? 1.2)) % sp; s < len - 16; s += sp) { const p = P.at(s); ctx.beginPath(); ctx.arc(p.x, p.y, o.r || 5.5, 0, TAU); ctx.fill(); }
+  const e = P.at(len); ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ang); ctx.strokeStyle = o.col || C.ink; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-15, -14); ctx.lineTo(0, 0); ctx.lineTo(-15, 14); ctx.stroke(); ctx.restore();
+}
+function shieldIcon(cx, cy, r) {
+  ctx.save(); ctx.translate(cx, cy); const k = r / 40; ctx.scale(k, k);
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(0, -40); ctx.bezierCurveTo(14, -30, 26, -28, 36, -28); ctx.bezierCurveTo(36, 6, 26, 28, 0, 42); ctx.bezierCurveTo(-26, 28, -36, 6, -36, -28); ctx.bezierCurveTo(-26, -28, -14, -30, 0, -40); ctx.fill();
+  ctx.strokeStyle = C.butter; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-13, -12); ctx.lineTo(13, -12); ctx.lineTo(-13, 16); ctx.lineTo(13, 16); ctx.stroke();
+  ctx.restore();
+}
+function pocketIcon(cx, cy, r) {
+  ctx.save(); ctx.translate(cx, cy); const k = r / 40; ctx.scale(k, k);
+  ctx.fillStyle = C.butter; ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-36, -30); ctx.lineTo(36, -30); ctx.lineTo(36, 12); ctx.quadraticCurveTo(36, 38, 0, 40); ctx.quadraticCurveTo(-36, 38, -36, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-28, -18); ctx.lineTo(28, -18); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = C.mint; ctx.beginPath(); ctx.arc(0, 8, 10, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function keyIcon(cx, cy, r, col = C.ink) {
+  ctx.save(); ctx.translate(cx, cy); const k = r / 40; ctx.scale(k, k); ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(-14, 0, 15, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(34, 0); ctx.moveTo(24, 0); ctx.lineTo(24, 13); ctx.moveTo(33, 0); ctx.lineTo(33, 10); ctx.stroke(); ctx.restore();
+}
+// generic white card with an icon, a title and up to two lines
+async function infoCard(x, y, w, h, o = {}) {
+  card(x, y, w, h, o.rim || null);
+  const ix = x + 70, iy = y + (o.iconY ?? 72);
+  if (o.icon === 'person') person(ix, iy, 36);
+  else if (o.icon === 'coin') await drawCoin(ix, iy, 36);
+  else if (o.icon === 'bag') await drawBag(ix, iy - 4, 1.05);
+  else if (o.icon === 'shield') shieldIcon(ix, iy, 36);
+  else if (o.icon === 'pocket') pocketIcon(ix, iy, 38);
+  else if (o.icon === 'key') { ctx.fillStyle = C.butter; ctx.beginPath(); ctx.arc(ix, iy, 36, 0, TAU); ctx.fill(); keyIcon(ix, iy, 26); }
+  text(o.title, x + 124, iy - 4, { px: o.tpx || 34, w: 800 });
+  if (o.addr) text(o.addr, x + 125, iy + 32, { px: 24, fam: FM, w: 500, col: C.ink2 });
+  if (o.sub) text(o.sub, x + 125, iy + 32, { px: 26, w: 600, col: C.ink2 });
+  if (o.big) text(o.big, x + 34, y + h - 40, { px: 44, fam: FD, ls: -1 });
+  if (o.note) text(o.note, x + 34, y + h - 36, { px: 27, w: 800, col: o.noteCol || C.ink2, a: o.noteA ?? 1 });
+}
+
+// ================================================================ brand (film)
+scene('brand', 75, async (f) => {
+  bg(C.butter);
+  const ww = 1000, [vx, vy, vw, vh] = WM.vb, k = ww / vw, wh = vh * k, cy = -70;
+  const u = e5(f / 14), s = lerp(1.18, 1, u) * (1 + ring(f - 6, .25, .7) * .02 * (f > 6 ? 1 : 0));
+  ctx.save(); ctx.translate(0, cy); ctx.scale(s, s); ctx.globalAlpha = clamp(u * 2); ctx.translate(-ww / 2, -wh / 2); ctx.scale(k, k); ctx.translate(-vx, -vy); ctx.fillStyle = C.ink; ctx.fill(WM.path); ctx.restore();
+  const x0 = -560, x1 = 460, sy = cy + wh / 2 + 80;
+  const P = mkPath([[[x0, sy], [x0 + (x1 - x0) * .33, sy - 26], [x0 + (x1 - x0) * .66, sy + 26], [x1, sy]]]);
+  const z = cio((f - 6) / 22);
+  drawTrail(P, 1, z, {});
+  const p = P.at(Math.max(.5, z * P.total)); drawSlider(p.x, p.y, p.ang * .6, back((f - 2) / 6), Math.sin(f * .6) * .2 * (1 - z));
+  await drawZip(x1 + 105, sy - 18, 170, { pose: f > 40 ? 'wave' : 'idle', eyes: 'happy', zip: 1, sy: 1 - ring(f - 30, .3, .8) * .1 * (f > 30 ? 1 : 0), sx: 1 + ring(f - 30, .3, .8) * .1 * (f > 30 ? 1 : 0), a: clamp((f - 26) / 4), lift: f > 26 && f < 36 ? Math.sin(Math.PI * (f - 26) / 10) * 60 : 0 });
+  cap('Buy memecoins on BNB Chain. No trail back to you.', 0, sy + 110, f, 20, { px: 46, w: 700, align: 'center', col: C.ink });
+  cap('The pitch · BNB Chain Privacy Hackathon', 0, sy + 170, f, 30, { px: 30, w: 700, align: 'center', col: 'rgba(30,26,43,.62)' });
+}, { sfx(f0) { sfx(f0, 'hit', 1); sfx(f0 + 6, 'zipfast', 22 / FPS); sfx(f0 + 28, 'clack', .7); sfx(f0 + 30, 'pop', .8); sfx(f0 + 20, 'word', .5); } });
+
+// ================================================================ the problem
+const PB = 255; // part B starts
+scene('problem', 510, async (f) => {
+  bg(C.paper);
+  chapter('THE PROBLEM', f);
+  text('Illustrative addresses', HW - 60, -HH + 56, { px: 24, w: 700, col: C.ink3, align: 'right' });
+  // ---------- A: the public ledger and who reads it
+  const outA = e3((f - PB) / 10);
+  if (outA < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - outA; ctx.translate(-outA * 120, 0);
+    head(['Every buy on BNB Chain is ^public.'], 0, -360, { px: fit(['Every buy on BNB Chain is public.'], 96, 1700), f, t0: 4, align: 'center', out: PB });
+    const lx = -840, ly = -190, lw = 820, rh = 92;
+    const cu = e5((f - 10) / 16);
+    ctx.save(); ctx.globalAlpha *= clamp(cu * 2); ctx.translate(0, (1 - cu) * 40);
+    card(lx, ly, lw, 90 + rh * 3 + 30, null);
+    text('$NOODLE · latest trades', lx + 40, ly + 60, { px: 32, w: 800 });
+    text('anyone can read this', lx + lw - 40, ly + 60, { px: 26, w: 600, col: C.ink3, align: 'right' });
+    const rows = [['0x91b4…22c0', 'sold', '0.12 BNB', '2 min ago'], ['0x7a3c…f19e', 'bought', '0.50 BNB', 'just now'], ['0x3e07…b5a1', 'bought', '0.04 BNB', '5 min ago']];
+    rows.forEach((r, i) => {
+      const ry = ly + 96 + i * rh, hi = i === 1, hu = hi ? back((f - 34) / 10, 1.6) : 1;
+      if (hi && hu <= 0) return;
+      ctx.save();
+      if (hi) { ctx.translate(lx + lw / 2, ry + rh / 2); ctx.scale(hu, hu); ctx.translate(-(lx + lw / 2), -(ry + rh / 2)); ctx.fillStyle = C.trailSoft; rr(lx + 18, ry + 6, lw - 36, rh - 12, 20); ctx.fill(); ctx.strokeStyle = C.trail; ctx.lineWidth = 3; ctx.stroke(); }
+      else { ctx.fillStyle = C.fog; ctx.fillRect(lx + 36, ry, lw - 72, 2); }
+      text(r[0], lx + 44, ry + 57, { px: 30, fam: FM, w: 500, col: hi ? C.trailDeep : C.ink2 });
+      text(r[1], lx + 330, ry + 57, { px: 30, w: 800, col: hi ? C.ink : C.ink2 });
+      text(r[2], lx + 470, ry + 57, { px: 30, w: 700, col: hi ? C.ink : C.ink2 });
+      text(r[3], lx + lw - 44, ry + 57, { px: 26, w: 600, col: C.ink3, align: 'right' });
+      ctx.restore();
+    });
+    ctx.restore();
+    const hiY = ly + 96 + rh * 1.5, hiX = lx + lw - 18;
+    if (f > 40) text('← your wallet', lx + 44, ly + 90 + rh * 3 + 74, { px: 30, w: 800, col: C.trailDeep, a: e3((f - 40) / 10) * (cu) });
+    // watchers
+    const WT = [['bot', 'Copy bot', 'buys right after you', 330, -170, 66], ['eye', 'Tracker', 'posts your wallet', 330, 30, 84], ['whale', 'Whale', 'sells into your exit', 330, 230, 102]];
+    WT.forEach(([kind, name, act, wx, wy, t0], i) => {
+      const pop = back((f - t0) / 9, 2.2); if (pop <= .01) return;
+      const bob = Math.sin(f * .16 + i * 2) * 5;
+      const dx = hiX - wx, dy = hiY - (wy + bob), dl = Math.hypot(dx, dy);
+      dotted(hiX, hiY, wx + dx / dl * 66, wy + bob + dy / dl * 66, e3((f - t0 - 3) / 12));
+      watcher(kind, wx, wy + bob, pop * 1.15, [dx / dl, dy / dl], { rot: dx / dl * .06 });
+      const la = clamp((f - t0 - 4) / 6);
+      text(name, wx + 92, wy - 4, { px: 36, w: 800, a: la });
+      text(act, wx + 92, wy + 36, { px: 30, w: 600, col: C.ink2, a: la });
+    });
+    ctx.restore();
+  }
+  // ---------- B: a fresh wallet still gets linked by its funding transfer
+  const fb = f - PB;
+  if (fb >= 0) {
+    head(['A fresh wallet doesn’t ^fix it.'], 0, -360, { px: fit(['A fresh wallet doesn’t fix it.'], 96, 1700), f: fb, t0: 4, align: 'center' });
+    const cy = -70, cw = 390, ch = 230, X = [-700, 0, 700];
+    const ins = X.map((_, i) => e5((fb - 6 - i * 5) / 16));
+    const linked = e3((fb - 150) / 10);
+    const st = [
+      { icon: 'person', title: 'Your wallet', addr: '0x7a3c…f19e', note: linked > 0 ? 'Linked to the fresh one' : '2.40 BNB', noteCol: linked > 0 ? C.trailDeep : C.ink, rim: linked > 0 ? mix(C.fogDeep, C.trail, linked) : null },
+      { icon: 'bag', title: 'Fresh wallet', addr: '0x51e2…a07c', note: 'no history', noteCol: C.ink2 },
+      { icon: 'coin', title: '$NOODLE', sub: 'on four.meme', note: 'bought by the fresh wallet', noteCol: C.ink2 },
+    ];
+    for (let i = 0; i < 3; i++) { if (ins[i] <= 0) continue; ctx.save(); ctx.globalAlpha = clamp(ins[i] * 2); ctx.translate(0, (1 - ins[i]) * 60); await infoCard(X[i] - cw / 2, cy - ch / 2, cw, ch, st[i]); ctx.restore(); }
+    // fresh → coin: the buy (grey)
+    flow(X[1] + cw / 2 + 14, cy, X[2] - cw / 2 - 14, cy, e3((fb - 30) / 14), fb, { col: C.ink3 });
+    // main → fresh: the funding transfer (red trail)
+    const fu = cio((fb - 62) / 22);
+    if (fu > 0) {
+      const P = mkPath([[[X[0] + cw / 2 + 10, cy], [X[0] + cw / 2 + 90, cy - 70], [X[1] - cw / 2 - 90, cy + 70], [X[1] - cw / 2 - 10, cy]]]);
+      drawTrail(P, fu, 0, {});
+      const la = e3((fb - 80) / 10);
+      text('funding', (X[0] + X[1]) / 2, cy - 62, { px: 30, w: 800, col: C.trailDeep, align: 'center', a: la });
+      text('0.50 BNB', (X[0] + X[1]) / 2, cy + 86, { px: 28, fam: FM, w: 500, col: C.trailDeep, align: 'center', a: la });
+    }
+    // the tracker follows it back
+    const tp = back((fb - 100) / 9, 2.2);
+    if (tp > 0) {
+      const look = fb < 128 ? [1, .2] : [-1, .15];
+      watcher('eye', (X[0] + X[1]) / 2, cy + 200, tp, look);
+      text('follows it back', (X[0] + X[1]) / 2, cy + 304, { px: 28, w: 800, align: 'center', a: clamp((fb - 106) / 6) });
+    }
+    head(['That transfer is the ^link.'], 200, 330, { px: 64, f: fb, t0: 150, align: 'center', col: C.trailDeep });
+  }
+  if (f > 300) await drawZip(720, 350, 150, { pose: 'surprised', eyes: 'wide', look: [-.7, -.1], a: clamp((f - 300) / 6), lift: f < 312 ? Math.sin(Math.PI * (f - 300) / 12) * 40 : 0 });
+}, { tr: 'rise', trCol: C.paper, narr: [[10, 128, 'Everyone sees your wallet, your size and your history.'], [128, 250, 'Copy-bots jump in, trackers broadcast you, whales sell into you.'],
+  [262, 385, 'So you buy from a fresh wallet. But you still have to fund it.'], [385, 506, 'From your main wallet or an exchange. That transfer is the link.']],
+  sfx(f0) { sfx(f0 + 4, 'word', .6); sfx(f0 + 10, 'whoosh', .5); sfx(f0 + 34, 'snap', .8); [66, 84, 102].forEach((t, i) => sfx(f0 + t, 'pop', .8 + i * .1));
+    sfx(f0 + PB, 'swipe', 1); sfx(f0 + PB + 6, 'whoosh', .5); sfx(f0 + PB + 62, 'zipfast', .6); sfx(f0 + PB + 84, 'snap', 1); sfx(f0 + PB + 100, 'pop', 1); sfx(f0 + PB + 150, 'thud', 1); sfx(f0 + 300, 'fall', .6); sfx(f0 + 306, 'land', .5); } });
+
+// ================================================================ the idea: pocket → fresh bag → coin → back to the pocket
+scene('solution', 420, async (f) => {
+  bg(C.paper);
+  chapter('THE IDEA', f);
+  head(['A *pocket in between. A fresh bag each time.'], 0, -360, { px: fit(['A pocket in between. A fresh bag each time.'], 88, 1760), f, t0: 4, align: 'center' });
+  const cy = -60, cw = 360, ch = 250, X = [-690, -230, 230, 690];
+  const N = [
+    [10, { icon: 'shield', title: 'Your money', sub: 'shielded ZEC or BNB', note: 'from your own wallet', noteCol: C.ink3 }],
+    [40, { icon: 'pocket', title: 'Private pocket', sub: 'only you see it', rim: C.mint, note: 'NEAR Intents', noteCol: C.ink3 }],
+    [150, { icon: 'bag', title: 'Fresh bag', sub: 'one-time address', note: 'never met your wallet', noteCol: C.mintDeep }],
+    [190, { icon: 'coin', title: 'The coin', sub: 'four.meme · flap.sh', note: 'or PancakeSwap', noteCol: C.ink3 }],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const [t0, o] = N[i], u = back((f - t0) / 12, 1.4); if (u <= 0) continue;
+    ctx.save(); ctx.translate(X[i], cy); ctx.scale(u, u); ctx.globalAlpha = clamp(u * 1.5); await infoCard(-cw / 2, -ch / 2, cw, ch, { ...o, tpx: 32 }); ctx.restore();
+  }
+  flow(X[0] + cw / 2 + 12, cy, X[1] - cw / 2 - 12, cy, e3((f - 30) / 12), f);
+  flow(X[1] + cw / 2 + 12, cy, X[2] - cw / 2 - 12, cy, e3((f - 140) / 12), f);
+  flow(X[2] + cw / 2 + 12, cy, X[3] - cw / 2 - 12, cy, e3((f - 180) / 12), f);
+  // the sell path back into the pocket, under the cards
+  const su = cio((f - 290) / 26);
+  if (su > 0) {
+    const y0 = cy + ch / 2 + 22;
+    const P = mkPath([[[X[3], y0], [X[3], y0 + 170], [X[1], y0 + 170], [X[1], y0 + 6]]]);
+    flowPath(P, su, f, { col: C.mintDeep });
+    text('sell → the BNB goes back to the pocket', 0, y0 + 150, { px: 32, w: 800, col: C.mintDeep, align: 'center', a: e3((f - 300) / 10) });
+  }
+  // Zip hops on the bag when it appears
+  const zt = f - 160;
+  if (zt > 0) await drawZip(X[2] - 10, cy - ch / 2 - 6, 150, { pose: f > 300 ? 'wave' : 'bag', eyes: f > 300 ? 'happy' : undefined, look: [.2, .3], a: clamp(zt / 5), lift: zt < 12 ? Math.sin(Math.PI * zt / 12) * 70 : 0, sx: 1 + (zt >= 12 ? ring(zt - 12, .3, .8) * .1 : 0), sy: 1 - (zt >= 12 ? ring(zt - 12, .3, .8) * .1 : 0) });
+}, { tr: 'rise', trCol: C.paper, narr: [[10, 140, 'Add money once: shielded ZEC from NoirWallet, or BNB.'], [140, 285, 'Each buy gets a brand-new one-time bag, and the bag buys the coin.'], [290, 418, 'Sell, and the BNB goes back to the pocket. Never to your wallet.']],
+  sfx(f0) { [10, 40, 150, 190].forEach((t) => sfx(f0 + t, 'pop', .9)); sfx(f0 + 4, 'word', .5); sfx(f0 + 160, 'hop', .8); sfx(f0 + 172, 'land', .4); sfx(f0 + 290, 'zipfast', .8); sfx(f0 + 318, 'cash', .8); } });
+
+// ================================================================ the promise (film)
+scene('promise', 90, async (f) => {
+  bg(C.ink);
+  const st = { btn: 0, linked: 0, free: 1 };
+  const cu = e5((f - 4) / 16);
+  ctx.save(); ctx.translate(0, 120);
+  ctx.save(); ctx.globalAlpha = cu; ctx.translate(0, (1 - cu) * 60);
+  drawTrail(PATH, 0, 1, { seamA: .9 });
+  await cards(st);
+  ctx.restore();
+  const mid = PATH.at(PATH.total * .5), zu = back((f - 12) / 10, 1.8);
+  const tt = f - 30, r = tt > 0 ? ring(tt, .3, .8) : 0;
+  if (zu > 0) await drawZip(mid.x, mid.y - 22, LAY.zipSize * 1.15 * zu, { rim: C.butter, pose: 'bag', eyes: f > 40 ? 'happy' : 'open', look: [0, .1], sx: 1 + r * .1, sy: 1 - r * .1, shadowCol: '#000' });
+  ctx.restore();
+  const lines = ['Your wallet never', 'touches the coin.'];
+  head(lines, 0, -330, { px: fit(lines, 112, 1600), f, t0: 2, align: 'center', col: C.paper, stagger: 2 });
+}, { tr: 'rise', trCol: C.ink, sfx(f0) { sfx(f0, 'hit', .8); sfx(f0 + 12, 'pop', .7); sfx(f0 + 40, 'ding', .5); } });
+
+// ================================================================ live demo: the real app (live public mode), then the labelled simulation
+const UIS = {}; const UIIMG = {};   // UIS.L = live recording, UIS.S = /app?demo recording
+let EVID = {};
+const PH = { cx: 470, cy: -12, k: .98 };
+// screen timeline (scene-local frames). set L = live, S = simulation
+const DSCR = [
+  { at: 0, s: 'L', id: 'welcome' }, { at: 48, s: 'L', id: 'backup' }, { at: 100, s: 'L', id: 'backup2' }, { at: 150, s: 'L', id: 'backup3' },
+  { at: 215, s: 'L', id: 'pocket' }, { at: 310, s: 'L', id: 'buy0' }, { at: 362, s: 'L', id: 'coin' },
+  { at: 440, s: 'L', id: 'quote', scroll: (f) => cio((f - 452) / 30) * 1000 },
+  { at: 700, s: 'S', id: 'add' }, { at: 752, s: 'S', id: 'added' }, { at: 830, s: 'S', id: 'pocket' },
+  { at: 905, s: 'S', id: 'buy', scroll: (f) => cio((f - 918) / 24) * 520 }, { at: 975, s: 'S', id: 'bought' },
+  { at: 1045, s: 'S', id: 'sell' }, { at: 1095, s: 'S', id: 'sold' },
+];
+const DTAPS = [[38, 'welcome', 'create'], [90, 'backup', 'download'], [140, 'backup2', 'verify'], [205, 'backup3', 'done'], [352, 'buy0', 'find'],
+  [742, 'add', 'go'], [965, 'buy', 'go'], [1085, 'sell', 'go']];
+const DRINGS = [[236, 'pocket', 'warn', C.butterDeep], [376, 'coin', 'coin', C.mintDeep], [492, 'quote', 'rt', C.mintDeep], [572, 'quote', 'send', C.mintDeep], [850, 'pocket', 'priv', C.mintDeep]];
+const DBEATS = [
+  { at: 0, tag: 'L', lines: ['Make a pocket.', 'Save the key first.'], sub: 'No backup file, no pocket. The key never leaves the browser.' },
+  { at: 215, tag: 'L', lines: ['Live, in', '^public mode.'], sub: 'No NEAR partner key yet. The app says what that exposes.' },
+  { at: 310, tag: 'L', lines: ['Paste a real', 'four.meme coin.'], sub: null, coin: true },
+  { at: 440, tag: 'L', lines: ['Real numbers', 'before you buy.'], sub: null, stats: true },
+  { at: 700, tag: 'S', lines: ['Then pay, buy', 'and sell. Quietly.'], sub: null, steps: true },
+];
+const DPUSH = 11;
+function phoneState(s, id) { return UIS[s].states[id]; }
+function screenAt(s, id, scroll, ox, sw, sh) {
+  const U = UIS[s], st = U.states[id], im = UIIMG[`${s}:${id}`], k = sw / U.vw;
+  ctx.save(); ctx.translate(ox, 0);
+  ctx.fillStyle = C.fog; ctx.fillRect(0, 0, sw, sh);
+  const sy = Math.min(scroll, Math.max(0, st.h - U.vh));
+  ctx.drawImage(im, 0, sy * U.dsf, im.width, Math.min(im.height - sy * U.dsf, U.vh * U.dsf), 0, 0, sw, Math.min(im.height / U.dsf - sy, U.vh) * k);
+  const bar = U.bars[st.bar || Object.keys(U.bars)[0]]; const bi = UIIMG[`${s}:bar:${st.bar || Object.keys(U.bars)[0]}`];
+  ctx.drawImage(bi, 0, 0, bar.width * k, bar.height * k);
+  ctx.restore(); return sy;
+}
+function quoteFacts() {
+  const q = UIS.L.quote || {}, first = (v) => String(v || '').split('\n')[0].trim();
+  const send = first(q['You send']), m = /([\d.]+)\s*ZEC/.exec(send), zec = m ? `${(+m[1]).toFixed(4)} ZEC` : send;
+  const mins = /~\s*(\d+)\s*min/.exec(q['You send'] || '');
+  return { rt: first(q['If you sold right away']), zec, bag: first(q['The bag gets']), mins: mins ? mins[1] : null, got: first(q['You get about']) };
+}
+const STATLINK = [];
+async function demoScene(f) {
+  STATLINK.length = 0;
+  bg(C.fog);
+  chapter('LIVE DEMO', f);
+  const sw = UIS.L.vw * PH.k, sh = UIS.L.vh * PH.k, bz = 14 * PH.k;
+  const enter = e5(f / 18);
+  const px = PH.cx - sw / 2 + (1 - enter) * 900, py = PH.cy - sh / 2;
+  // left column: tag, headline, sub / facts
+  const hx = -860;
+  for (let i = 0; i < DBEATS.length; i++) {
+    const b = DBEATS[i], nx = DBEATS[i + 1], t0 = b.at + (i ? 8 : 10), out = nx ? nx.at + 1 : null;
+    if (f < t0 - 2 || (out != null && f > out + 8)) continue;
+    const hy = -190, pxh = fit(b.lines, 90, 1000);
+    const tu = back((f - t0) / 9, 2), to = out != null ? e3((f - out) / 6) : 0;
+    if (tu > 0 && to < 1) {
+      ctx.save(); ctx.globalAlpha = clamp(tu) * (1 - to); ctx.translate(hx, hy - 160); ctx.scale(clamp(tu, 0, 1.2), clamp(tu, 0, 1.2));
+      if (b.tag === 'L') tagBox('LIVE · real chain data · nothing sent', 0, 0, C.mint, C.ink, { px: 30 });
+      else tagBox('SIMULATED · first mainnet run pending', 0, 0, C.blush, C.ink, { px: 30 });
+      ctx.restore();
+    }
+    const hh = head(b.lines, hx, hy, { px: pxh, f, t0: t0 + 2, out });
+    let y = hy + hh - 20;
+    if (b.sub) { para(b.sub, hx, y + 30, 1000, { px: 40, w: 600, col: C.ink2, a: e5((f - t0 - 10) / 12) * (1 - to) }); }
+    if (b.coin) {
+      const ci = UIS.L.coinInfo || {}, a = e5((f - t0 - 10) / 12) * (1 - to);
+      text(ci.name || '', hx, y + 62, { px: 44, w: 800, a });
+      text(ci.venue || '', hx, y + 114, { px: 36, w: 600, col: C.ink2, a });
+      text('read from BNB Chain + DexScreener, live', hx, y + 162, { px: 30, w: 700, col: C.mintDeep, a: e5((f - t0 - 20) / 12) * (1 - to) });
+    }
+    if (b.stats) {
+      const Fq = quoteFacts();
+      const rows = [[t0 + 40, Fq.rt, 'if you sold right away', 'simulated on BSC mainnet state'], [t0 + 120, Fq.zec, `pays a fresh bag ${Fq.bag}`, `dry NEAR Intents 1Click quote${Fq.mins ? ` · ~${Fq.mins} min` : ''}`]];
+      rows.forEach(([t1, big, l1, l2], j) => {
+        const a = e5((f - t1) / 12) * (1 - to); if (a <= 0) return;
+        const yy = y + 76 + j * 150;
+        ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * -30, 0);
+        const bw = text(big, hx, yy, { px: 64, fam: FD, ls: -1 });
+        text(l1, hx + bw + 28, yy - 22, { px: 34, w: 800 });
+        const l2w = text(l2, hx + bw + 28, yy + 16, { px: 28, w: 600, col: C.mintDeep });
+        ctx.restore();
+        STATLINK[j] = { x: hx + bw + 28 + Math.max(l2w, ctx.measureText ? 0 : 0) + 24, y: yy - 4, a, l2w, bw };
+      });
+    }
+    if (b.steps) {
+      const ST = [[t0 + 30, 'Pay from shielded ZEC', 752], [t0 + 50, 'A fresh bag buys the coin', 975], [t0 + 70, 'Sell: BNB back to the pocket', 1095]];
+      ST.forEach(([t1, s, done], j) => {
+        const a = e5((f - t1) / 12) * (1 - to); if (a <= 0) return;
+        const yy = y + 80 + j * 76, d = e3((f - done) / 8);
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.fillStyle = d > 0 ? mix(C.fogDeep, C.mint, d) : C.fogDeep; ctx.beginPath(); ctx.arc(hx + 24, yy - 14, 24, 0, TAU); ctx.fill();
+        if (d > 0) { ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(hx + 13, yy - 14); ctx.lineTo(hx + 21, yy - 5); ctx.lineTo(hx + 36, yy - 24); ctx.stroke(); }
+        else text(String(j + 1), hx + 24, yy - 2, { px: 28, w: 800, align: 'center', col: C.ink2 });
+        text(s, hx + 66, yy, { px: 40, w: 700, col: d > 0 ? C.ink : C.ink2 });
+        ctx.restore();
+      });
+      text('Coin and numbers in the demo mode are made up.', hx, y + 80 + 3 * 76 + 10, { px: 28, w: 600, col: C.ink3, a: e5((f - t0 - 90) / 12) * (1 - to) });
+    }
+  }
+  // phone
+  ctx.save();
+  ctx.fillStyle = C.fogDeep; rr(px - bz, py - bz + 18, sw + bz * 2, sh + bz * 2, 62 * PH.k); ctx.fill();
+  ctx.fillStyle = C.ink; rr(px - bz, py - bz, sw + bz * 2, sh + bz * 2, 62 * PH.k); ctx.fill();
+  ctx.save(); rr(px, py, sw, sh, 48 * PH.k); ctx.clip(); ctx.translate(px, py);
+  let i = 0; while (i < DSCR.length - 1 && f >= DSCR[i + 1].at) i++;
+  const cur = DSCR[i], prev = DSCR[i - 1], u = prev ? cio((f - cur.at) / DPUSH) : 1;
+  const scr = (s, ff) => (s.scroll ? s.scroll(ff) : 0);
+  let scrollNow = 0;
+  if (u < 1 && prev) {
+    screenAt(prev.s, prev.id, scr(prev, f), -u * sw * .3, sw, sh);
+    ctx.fillStyle = `rgba(30,26,43,${.12 * u})`; ctx.fillRect(0, 0, sw, sh);
+    ctx.fillStyle = 'rgba(30,26,43,.10)'; ctx.fillRect((1 - u) * sw - 6, 0, 6, sh);
+    scrollNow = screenAt(cur.s, cur.id, scr(cur, f), (1 - u) * sw, sw, sh);
+  } else scrollNow = screenAt(cur.s, cur.id, scr(cur, f), 0, sw, sh);
+  const k = sw / UIS.L.vw;
+  for (const [s, a] of [[prev, 1 - u], [cur, u]]) { if (!s || a <= 0) continue; const tb = phoneState(s.s, s.id).tabs; if (!tb) continue; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(UIIMG[`${s.s}:${s.id}-tabs`], tb.x * k, tb.y * k, tb.width * k, tb.height * k); ctx.restore(); }
+  const to = phoneState(cur.s, cur.id).toast;
+  if (to && ['backup3', 'sold'].includes(cur.id)) { const tu = e5((f - cur.at - 4) / 10), tout = e3((f - cur.at - 56) / 8); if (tu > 0 && tout < 1) { ctx.save(); ctx.globalAlpha = clamp(tu * 1.5) * (1 - tout); ctx.translate(0, (1 - tu) * 30 * k); ctx.drawImage(UIIMG[`${cur.s}:${cur.id}-toast`], to.x * k, to.y * k, to.width * k, to.height * k); ctx.restore(); } }
+  for (const [t0, id, key, col] of DRINGS) { if (cur.id !== id || f < t0 - 2) continue; const r = phoneState(cur.s, id).taps[key]; if (!r) continue; ringRect(r.x * k, (r.y - scrollNow) * k, r.w * k, r.h * k, e3((f - t0) / 12), col, { r: 16 * k }); }
+  ctx.restore();
+  // link each stat on the left to its ring in the phone
+  if (cur.id === 'quote') [['rt', 492], ['send', 572]].forEach(([key, t0], j) => {
+    const L_ = STATLINK[j], r = phoneState('L', 'quote').taps[key]; if (!L_ || !r) return;
+    const u = e3((f - t0 - 4) / 14) * L_.a; if (u <= 0) return;
+    const x0 = Math.max(L_.x, -860 + L_.bw + 28 + L_.l2w + 24), y0 = L_.y, x1 = px + r.x * k - 14, y1 = py + (r.y + r.h / 2 - scrollNow) * k;
+    ctx.save(); ctx.globalAlpha = u; dotted(x0, y0, x1, y1, u, C.mintDeep); ctx.restore();
+  });
+  ctx.save(); rr(px, py, sw, sh, 48 * PH.k); ctx.clip(); ctx.translate(px, py);
+  for (const [t0, id, key] of DTAPS) {
+    if (cur.id !== id) continue;
+    const r = phoneState(cur.s, id).taps[key]; if (!r) continue;
+    if (f >= t0 && f < t0 + 6) { ctx.fillStyle = 'rgba(0,0,0,.14)'; rr(r.x * k, (r.y - scrollNow) * k, r.w * k, r.h * k, r.h / 2 * k); ctx.fill(); }
+    tap((r.x + r.w * .62) * k, (r.y + r.h * .55 - scrollNow) * k, f, t0);
+  }
+  ctx.restore(); ctx.restore();
+  // Zip next to the phone
+  const poses = [[0, 'idle', 'open'], [215, 'shush', undefined], [440, 'coin', 'happy'], [700, 'wave', 'happy'], [975, 'bag', undefined]];
+  let pi = 0; while (pi < poses.length - 1 && f >= poses[pi + 1][0]) pi++;
+  const [pt, pose, eyes] = poses[pi], tt = f - pt;
+  const zin = back((f - 14) / 10, 1.8), hop = pi > 0 && tt < 10 ? Math.sin(Math.PI * tt / 10) * 50 : 0, rg = pi > 0 && tt >= 10 ? ring(tt - 10, .3, .8) : 0;
+  if (zin > 0) await drawZip(PH.cx - sw / 2 - 92, PH.cy + sh / 2 + 2, 200 * zin, { pose, eyes, look: [.6, -.2], lift: hop, sx: 1 + rg * .1, sy: 1 - rg * .1, shadowCol: C.ink });
+}
+scene('demo', 1230, demoScene, { tr: 'rise', trCol: C.fog, narr: [
+  [12, 205, 'The real app, on live BNB Chain data. First: a pocket and its key file.'],
+  [215, 305, 'No partner key yet, so it runs in public mode, and warns you.'],
+  [310, 440, 'Paste a real four.meme coin. notrail reads it from the chain.'],
+  [440, 565, 'It simulates the buy and the sell on BSC mainnet state.'],
+  [565, 690, 'And gets a real dry quote from NEAR Intents: how much ZEC it takes.'],
+  [700, 960, 'Paying, buying and selling run in the app’s demo mode for now.'],
+  [960, 1226, 'The first mainnet run is pending. Nothing in this video moved real money.']],
+  sfx(f0) {
+    sfx(f0 + 2, 'whoosh', .6);
+    DBEATS.forEach((b, i) => { sfx(f0 + b.at + (i ? 8 : 10), 'pop', .5); sfx(f0 + b.at + 12, 'word', .4); });
+    DSCR.slice(1).forEach((s) => sfx(f0 + s.at, 'swipe', .7));
+    DTAPS.forEach(([t]) => sfx(f0 + t, 'tap', 1));
+    DRINGS.forEach(([t]) => sfx(f0 + t, 'sparkle', .5));
+    sfx(f0 + 154, 'chime', .8); sfx(f0 + 480, 'tick2', .6); sfx(f0 + 560, 'tick2', .6);
+    sfx(f0 + 752, 'chime', 1); sfx(f0 + 975, 'bagpop', 1); sfx(f0 + 1095, 'cash', 1);
+    [215, 440, 700, 975].forEach((t) => sfx(f0 + t, 'hop', .5));
+  } });
+
+// ================================================================ receipts (evidence slots: swap in real hashes via evidence.json)
+const EROWS = [
+  ['Z', 'Shielded ZEC payment', 'Zcash explorer', 'zecTx'],
+  ['N', 'NEAR Intents swap', 'explorer.near-intents.org', 'nearIntents'],
+  ['B', 'Bag funded with BNB', 'BscScan', 'bscFund'],
+  ['B', 'Bag buys the coin', 'BscScan', 'bscBuy'],
+  ['B', 'Bag sells it back', 'BscScan', 'bscSell'],
+  ['R', 'NotrailRouter, deployed + verified', 'Sourcify exact match · BSC block 140865197', 'router'],
+];
+const evShort = (v) => (v.length > 26 ? `${v.slice(0, 12)}…${v.slice(-10)}` : v);
+const evFilled = () => EROWS.filter((r) => EVID[r[3]]).length;
+scene('evidence', 210, async (f) => {
+  bg(C.paper);
+  chapter('RECEIPTS', f);
+  head(['Receipts you can ^check.'], 0, -360, { px: 96, f, t0: 4, align: 'center' });
+  const x = -720, w = 1440, rh = 96, y0 = -270;
+  for (let i = 0; i < EROWS.length; i++) {
+    const [ic, label, where, key] = EROWS[i], u = e5((f - 12 - i * 6) / 14); if (u <= 0) continue;
+    const y = y0 + i * (rh + 14), v = EVID[key];
+    ctx.save(); ctx.globalAlpha = clamp(u * 1.5); ctx.translate((1 - u) * 60, 0);
+    ctx.fillStyle = C.fog; rr(x, y, w, rh, 26); ctx.fill();
+    ctx.fillStyle = ic === 'Z' ? C.butter : ic === 'N' ? C.ink : ic === 'R' ? C.mint : C.butter; ctx.beginPath(); ctx.arc(x + 54, y + rh / 2, 30, 0, TAU); ctx.fill();
+    text(ic, x + 54, y + rh / 2 + 12, { px: 32, fam: FD, align: 'center', col: ic === 'N' ? C.paper : C.ink });
+    text(label, x + 108, y + 44, { px: 34, w: 800 });
+    text(where, x + 108, y + 78, { px: 26, w: 600, col: C.ink3 });
+    if (v) { text(evShort(v), x + w - 36, y + 60, { px: 32, fam: FM, w: 500, col: C.ink, align: 'right' }); }
+    else {
+      const sw = 470, sx = x + w - 36 - sw; ctx.setLineDash([10, 8]); ctx.strokeStyle = C.ink3; ctx.lineWidth = 3; rr(sx, y + 18, sw, rh - 36, 18); ctx.stroke(); ctx.setLineDash([]);
+      text('pending · first mainnet run', sx + sw / 2, y + 59, { px: 28, w: 700, col: C.ink3, align: 'center' });
+    }
+    ctx.restore();
+  }
+  await drawZip(820, -330, 150, { pose: 'coin', eyes: 'open', look: [-.5, .4], a: clamp((f - 30) / 6), lift: f > 30 && f < 42 ? Math.sin(Math.PI * (f - 30) / 12) * 50 : 0 });
+}, { tr: 'rise', trCol: C.paper, narr: [], sfx(f0) { sfx(f0 + 4, 'word', .6); EROWS.forEach((_, i) => sfx(f0 + 12 + i * 6, 'tick2', .5)); sfx(f0 + 30, 'hop', .5); } });
+
+// ================================================================ architecture
+scene('arch', 570, async (f) => {
+  bg(C.fog);
+  chapter('ARCHITECTURE', f);
+  head(['How it’s built.'], -860, -350, { px: 96, f, t0: 4 });
+  const cy = -150, cw = 380, ch = 200, X = [-690, -230, 230, 690];
+  const NODES = [
+    [10, 'NoirWallet', 'shielded ZEC', null],
+    [40, 'NEAR Intents 1Click', 'public swap today', 'Confidential Intents with the partner key'],
+    [150, 'Fresh bag', 'derived from your key', 'in your browser'],
+    [190, 'four.meme · flap.sh', 'PancakeSwap', 'direct or via NotrailRouter'],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const [t0, t, s1, s2] = NODES[i], u = back((f - t0) / 12, 1.4); if (u <= 0) continue;
+    ctx.save(); ctx.translate(X[i], cy); ctx.scale(u, u); ctx.globalAlpha = clamp(u * 1.5);
+    card(-cw / 2, -ch / 2, cw, ch, i === 1 ? C.mint : null);
+    text(t, -cw / 2 + 30, -ch / 2 + 58, { px: t.length > 16 ? 31 : 36, w: 800 });
+    text(s1, -cw / 2 + 30, -ch / 2 + 104, { px: 29, w: 600, col: C.ink2 });
+    if (s2) para(s2, -cw / 2 + 30, -ch / 2 + 146, cw - 50, { px: 26, w: 700, col: i === 1 ? C.mintDeep : C.ink3, lh: 30 });
+    ctx.restore();
+  }
+  flow(X[0] + cw / 2 + 10, cy, X[1] - cw / 2 - 10, cy, e3((f - 30) / 10), f);
+  flow(X[1] + cw / 2 + 10, cy, X[2] - cw / 2 - 10, cy, e3((f - 140) / 10), f);
+  flow(X[2] + cw / 2 + 10, cy, X[3] - cw / 2 - 10, cy, e3((f - 180) / 10), f);
+  // the three boxes that carry the trust story
+  const BX = [
+    [300, -880, 560, 'Your browser', ['Pocket key and every bag key.', 'Never sent anywhere.'], 'key', C.butter],
+    [350, -280, 560, 'notrail server', ['Static files + 1Click key proxy.', 'No user keys, no logs.'], null, C.paper],
+    [430, 320, 560, 'NotrailRouter · 0x3f17…3560', ['0.30% fee · 1% cap in bytecode', 'sells never pausable · no custody', '32 unit + 9 BSC-fork tests'], null, C.paper],
+  ];
+  for (const [t0, x, w, t, lines, icon, fill] of BX) {
+    const u = e5((f - t0) / 14); if (u <= 0) continue;
+    const y = 30, h = 300;
+    ctx.save(); ctx.globalAlpha = clamp(u * 1.5); ctx.translate(0, (1 - u) * 50);
+    ctx.fillStyle = 'rgba(30,26,43,.10)'; rr(x, y + 8, w, h, 30); ctx.fill();
+    ctx.fillStyle = fill; rr(x, y, w, h, 30); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke();
+    let tx = x + 34; if (icon === 'key') { keyIcon(x + 60, y + 54, 26); tx = x + 104; }
+    text(t, tx, y + 66, { px: 38, w: 800 });
+    lines.forEach((l, j) => text(l, x + 34, y + 130 + j * 50, { px: 32, w: j === 0 ? 700 : 600, col: j === 0 ? C.ink : C.ink2 }));
+    ctx.restore();
+  }
+  await drawZip(800, -330, 150, { pose: f > 300 ? 'shush' : 'idle', look: [-.6, .2], a: clamp((f - 20) / 6), lift: f > 20 && f < 32 ? Math.sin(Math.PI * (f - 20) / 12) * 50 : 0 });
+}, { tr: 'rise', trCol: C.fog, narr: [
+  [10, 145, 'Shielded ZEC leaves NoirWallet and goes through NEAR Intents 1Click.'],
+  [145, 295, 'Today that’s a public swap. With a partner key: a Confidential Intents balance.'],
+  [300, 425, 'Your key and every bag key stay in your browser. Our server keeps no logs.'],
+  [430, 566, 'Bags trade directly or via our router: 0.30% fee, 1% cap, sells never paused.']],
+  sfx(f0) { [10, 40, 150, 190].forEach((t) => sfx(f0 + t, 'pop', .8)); [300, 350, 430].forEach((t) => sfx(f0 + t, 'whoosh', .5)); sfx(f0 + 4, 'word', .5); } });
+
+// ================================================================ threat model
+const TB = 375;
+const TROWS = [
+  ['Which wallet paid for the bag', 'the link this is all about', ['H', 'C', 'C']],
+  ['Your pocket balance', null, ['H', 'C', 'H']],
+  ['What the bag buys and sells', 'a bag is a public address', ['S', 'S', 'S']],
+  ['Your deposit, amount and time', null, ['S', 'S', 'C']],
+  ['Your IP address', 'until Nym routing ships', ['H', 'S', 'S']],
+];
+scene('threat', 690, async (f) => {
+  bg(C.paper);
+  chapter('THREAT MODEL', f);
+  const outA = e3((f - TB) / 10);
+  if (outA < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - outA; ctx.translate(-outA * 120, 0);
+    head(['Who sees what.'], -860, -350, { px: 96, f, t0: 4, out: TB });
+    const x0 = -860, lw = 560, cwid = 386, y0 = -250, rh = 100;
+    const cols = ['Anyone on chain', 'NEAR operators', 'notrail (us)'];
+    cols.forEach((c, j) => text(c, x0 + lw + j * cwid + cwid / 2, y0 - 16, { px: 30, w: 800, align: 'center', col: C.ink2, a: e5((f - 10) / 12) }));
+    const CELL = { H: ['Hidden', C.mint, C.ink], S: ['Sees it', C.trail, C.paper], C: ['Could see', C.fog, C.ink2] };
+    TROWS.forEach(([label, sub, cells], i) => {
+      const u = e5((f - 16 - i * 10) / 14); if (u <= 0) return;
+      const y = y0 + i * rh;
+      ctx.save(); ctx.globalAlpha *= clamp(u * 1.5); ctx.translate(0, (1 - u) * 30);
+      ctx.fillStyle = C.fogDeep; ctx.fillRect(x0, y, lw + cwid * 3, 2);
+      text(label, x0, y + (sub ? 46 : 62), { px: 33, w: 800 });
+      if (sub) text(sub, x0, y + 82, { px: 25, w: 600, col: C.ink3 });
+      cells.forEach((c, j) => {
+        const [t, bgc, fg] = CELL[c], cx = x0 + lw + j * cwid;
+        ctx.fillStyle = bgc; rr(cx + 14, y + 16, cwid - 28, rh - 32, 18); ctx.fill();
+        if (c === 'C') { ctx.setLineDash([8, 6]); ctx.strokeStyle = C.ink3; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]); }
+        text(t, cx + cwid / 2, y + rh / 2 + 11, { px: 31, w: 800, align: 'center', col: fg });
+      });
+      ctx.restore();
+    });
+    // highlights that follow the narration
+    const hl = [[70, 0, C.mintDeep], [140, 2, C.trailDeep], [262, 1, C.ink]];
+    for (const [t0, r, col] of hl) { const u = e3((f - t0) / 12) * (1 - e3((f - t0 - 110) / 10)); if (u > 0) ringRect(x0 - 16, y0 + r * rh + 4, lw + cwid * 3 + 32, rh - 8, u, col, { r: 22, lw: 5 }); }
+    ctx.restore();
+    await drawZip(800, -330, 150, { pose: 'shush', look: [-.5, .3], a: clamp((f - 20) / 6) * (1 - outA), lift: f > 20 && f < 32 ? Math.sin(Math.PI * (f - 20) / 12) * 50 : 0 });
+  }
+  const fb = f - TB;
+  if (fb >= 0) {
+    head(['Where it still leaks.'], -860, -350, { px: 96, f: fb, t0: 4 });
+    const LK = [
+      ['Same size, same minute', 'A deposit and a buy can be paired by amount and time.', 'Random delay · split into bags · pay with shielded ZEC'],
+      ['NEAR sees the pocket', 'Confidential Intents is access control, not cryptography.', 'You trust NEAR’s operators. We say it plainly.'],
+      ['Your IP address', 'RPCs, NEAR’s API and our server see it.', 'Use a VPN. Nym routing is tested, not shipped.'],
+    ];
+    const cw = 560, gap = 40, x0 = -(cw * 3 + gap * 2) / 2, y = -240, h = 470;
+    LK.forEach(([t, leak, fix], i) => {
+      const u = back((fb - 12 - i * 14) / 12, 1.4); if (u <= 0) return;
+      const x = x0 + i * (cw + gap);
+      ctx.save(); ctx.translate(x + cw / 2, y + h / 2); ctx.scale(u, u); ctx.translate(-(x + cw / 2), -(y + h / 2)); ctx.globalAlpha = clamp(u * 1.5);
+      card(x, y, cw, h, C.trail);
+      text(t, x + 36, y + 70, { px: 40, fam: FD, ls: -1 });
+      para(leak, x + 36, y + 130, cw - 72, { px: 31, w: 700, col: C.ink, lh: 40 });
+      const fy = y + 270; ctx.fillStyle = C.mintSoft; rr(x + 20, fy - 6, cw - 40, h - 290, 22); ctx.fill();
+      text('What helps', x + 44, fy + 38, { px: 26, w: 800, col: C.mintDeep, ls: 1 });
+      para(fix, x + 44, fy + 82, cw - 88, { px: 30, w: 700, col: C.ink, lh: 38 });
+      ctx.restore();
+    });
+    const nu = e5((fb - 170) / 14);
+    if (nu > 0) text('Not a mixer · no pooled funds · no custody · your own money only · sanctions apply', 0, 300, { px: 32, w: 800, align: 'center', col: C.ink2, a: nu });
+    await drawZip(800, -330, 150, { pose: 'surprised', eyes: 'wide', look: [-.4, .5], a: clamp((fb - 6) / 6), lift: fb > 6 && fb < 18 ? Math.sin(Math.PI * (fb - 6) / 12) * 50 : 0 });
+  }
+}, { tr: 'rise', trCol: C.paper, narr: [
+  [10, 135, 'What we hide: which wallet paid for the bag, and your pocket balance.'],
+  [135, 258, 'What we don’t: everything the bag does is public, like any address.'],
+  [258, 372, 'NEAR operators could read the pocket. You trust them, and we say so.'],
+  [385, 530, 'Delay, split and shielded ZEC make deposits and buys hard to pair.'],
+  [530, 686, 'Not a mixer, no pooled funds, no custody. Your own money only.']],
+  sfx(f0) { sfx(f0 + 4, 'word', .5); TROWS.forEach((_, i) => sfx(f0 + 16 + i * 10, 'tick2', .5)); [70, 140, 262].forEach((t) => sfx(f0 + t, 'sparkle', .5));
+    sfx(f0 + TB, 'swipe', 1); [0, 1, 2].forEach((i) => sfx(f0 + TB + 12 + i * 14, 'pop', .8)); sfx(f0 + TB + 6, 'fall', .5); sfx(f0 + TB + 170, 'word', .5); } });
+
+// ================================================================ tracks + verifiability
+scene('tracks', 300, async (f) => {
+  bg(C.paper);
+  chapter('TRACKS', f);
+  head(['Built for three tracks.'], 0, -360, { px: 96, f, t0: 4, align: 'center' });
+  const TK = [
+    ['Four.meme', 'Private moves, public memes', 'Cuts the wallet → coin link. Threat model, tests, labelled sims, OpenFour path.', C.butter],
+    ['Shielded Labs × NoirWallet', 'ZEC → BNB Chain', 'Shielded ZEC is the default way in, through NoirWallet’s adapter.', C.ink],
+    ['NEAR Intents', 'Confidential Intents', 'The private pocket. Public mode today, confidential with a partner key.', C.mint],
+  ];
+  const cw = 560, gap = 40, x0 = -(cw * 3 + gap * 2) / 2, y = -250, h = 400;
+  TK.forEach(([kick, t, body, col], i) => {
+    const u = back((f - 12 - i * 10) / 12, 1.4); if (u <= 0) return;
+    const x = x0 + i * (cw + gap);
+    ctx.save(); ctx.translate(x + cw / 2, y + h / 2); ctx.scale(u, u); ctx.translate(-(x + cw / 2), -(y + h / 2)); ctx.globalAlpha = clamp(u * 1.5);
+    card(x, y, cw, h, null);
+    ctx.fillStyle = col; rr(x, y, cw, 16, 8); ctx.fill(); ctx.fillRect(x, y + 8, cw, 8);
+    text(kick, x + 36, y + 72, { px: 28, w: 800, col: C.ink3 });
+    text(t, x + 36, y + 130, { px: t.length > 22 ? 34 : 40, fam: FD, ls: -1 });
+    para(body, x + 36, y + 200, cw - 72, { px: 31, w: 600, col: C.ink2, lh: 42 });
+    ctx.restore();
+  });
+  const vu = e5((f - 90) / 14);
+  if (vu > 0) {
+    ctx.save(); ctx.globalAlpha = vu; ctx.translate(0, (1 - vu) * 30);
+    const w = 1760, x = -w / 2, yy = 196, hh = 130;
+    ctx.fillStyle = C.ink; rr(x, yy, w, hh, 30); ctx.fill();
+    text('github.com/notrailbnb/notrail', x + 44, yy + 56, { px: 34, fam: FM, w: 500, col: C.butter });
+    text('NotrailRouter 0x3f17…3560 · deployed + verified (Sourcify exact match)', x + w - 44, yy + 56, { px: 28, w: 800, col: C.mint, align: 'right' });
+    text('MIT · npm test: 32 router unit + 9 BSC mainnet-fork tests · every step links to an explorer', x + 44, yy + 104, { px: 30, w: 700, col: C.paper });
+    ctx.restore();
+  }
+}, { tr: 'rise', trCol: C.paper, narr: [[10, 150, 'Built for four.meme, Shielded Labs × NoirWallet and NEAR Intents.'], [150, 296, 'Open source, tested on a BSC mainnet fork. Check every step yourself.']],
+  sfx(f0) { sfx(f0 + 4, 'word', .5); [12, 22, 32].forEach((t) => sfx(f0 + t, 'pop', .9)); sfx(f0 + 90, 'whoosh', .6); } });
+
+// ================================================================ next milestone
+scene('next', 150, async (f) => {
+  bg(C.ink);
+  chapter('NEXT', f, { col: 'rgba(255,255,255,.6)' });
+  head(['Next.'], -860, -260, { px: 110, f, t0: 2, col: C.paper });
+  const NX = ['Confidential pocket live (NEAR partner key)', 'First mainnet run, receipts public', 'Nym routing for the app’s traffic', 'An OpenFour module proposal'];
+  NX.forEach((s, i) => {
+    const u = e5((f - 14 - i * 10) / 12); if (u <= 0) return;
+    const y = -130 + i * 100;
+    ctx.save(); ctx.globalAlpha = u; ctx.translate((1 - u) * -40, 0);
+    ctx.fillStyle = C.butter; ctx.beginPath(); ctx.arc(-836, y - 16, 24, 0, TAU); ctx.fill();
+    text(String(i + 1), -836, y - 3, { px: 30, fam: FD, align: 'center' });
+    text(s, -790, y, { px: 46, w: 800, col: C.paper });
+    ctx.restore();
+  });
+  const zu = back((f - 20) / 10, 1.8);
+  if (zu > 0) await drawZip(640, 330, 330 * zu, { rim: C.butter, pose: 'coin', eyes: f > 70 ? 'happy' : 'open', look: [-.3, .5], shadowCol: '#000' });
+}, { tr: 'rise', trCol: C.ink, narrCol: C.paper, narr: [[8, 148, 'Next: the confidential pocket, a public mainnet run, Nym, OpenFour.']],
+  sfx(f0) { sfx(f0, 'hit', .7); [14, 24, 34, 44].forEach((t) => sfx(f0 + t, 'pop', .7)); sfx(f0 + 22, 'hop', .5); } });
+
+// ================================================================ end card
+scene('end', 180, async (f) => {
+  bg(C.butter);
+  const zu = back((f - 2) / 12, 1.7);
+  if (zu > 0) await drawZip(0, -170, 290 * zu, { pose: f > 22 ? 'wave' : 'idle', eyes: 'happy', zip: 1, shadowCol: C.ink });
+  const ww = 700, [vx, vy, vw, vh] = WM.vb, k = ww / vw, wh = vh * k, wy = -60;
+  const u = e5((f - 6) / 14);
+  ctx.save(); ctx.translate(0, wy + wh / 2); ctx.globalAlpha = clamp(u * 2); ctx.translate(0, (1 - u) * 40); ctx.translate(-ww / 2, -wh); ctx.scale(k, k); ctx.translate(-vx, -vy); ctx.fillStyle = C.ink; ctx.fill(WM.path); ctx.restore();
+  const du = back((f - 16) / 9, 2);
+  if (du > 0) { ctx.save(); ctx.translate(0, 100); ctx.scale(du, du); ctx.font = `500 46px ${FM}`; const dw = ctx.measureText(DOMAIN).width + 84, dh = 86;
+    ctx.fillStyle = '#000'; rr(-dw / 2, -dh / 2 + 6, dw, dh, dh / 2); ctx.fill(); ctx.fillStyle = C.ink; rr(-dw / 2, -dh / 2, dw, dh, dh / 2); ctx.fill();
+    ctx.fillStyle = C.butter; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(DOMAIN, 0, 2); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.restore(); }
+  cap('@notrail_fun  ·  github.com/notrailbnb/notrail', 0, 210, f, 22, { px: 36, w: 800, align: 'center' });
+  cap('Built for the BNB Chain Privacy Hackathon', 0, 266, f, 26, { px: 36, w: 700, align: 'center', col: C.ink2 });
+  const fine = ['Not affiliated with BNB Chain, NEAR, Zcash, four.meme or flap.sh. Unaudited; use small amounts.',
+    'The intro coin and addresses are illustrative. Deposit, buy and sell are shown in the app’s demo mode (simulated).'];
+  fine.forEach((s, i) => cap(s, 0, HH - 84 + i * 36, f, 34 + i * 2, { px: 25, w: 600, align: 'center', col: 'rgba(30,26,43,.72)' }));
+}, { tr: 'rise', trCol: C.butter, sfx(f0) { sfx(f0, 'final', 1); sfx(f0 + 4, 'pop', .8); sfx(f0 + 16, 'pop', 1); sfx(f0 + 22, 'sparkle', .7); } });
+
+// ================================================================ timeline, narration, transitions
+let t = 0; const CUTS = [];
+SC.forEach((s) => { s.f0 = t; CUTS.push(t); t += s.n; });
+const TOTAL = t;
+const RISE = 12;
+const NARR = [];
+function drawNarr(s, lf) {
+  for (const [a, b, txt] of s.narr || []) {
+    if (lf < a || lf > b) continue;
+    const al = e3((lf - a) / 8) * (1 - e3((lf - (b - 6)) / 6)); if (al <= 0) continue;
+    ctx.font = `700 ${NARR_PX}px ${FB}`;
+    const lines = ctx.measureText(txt).width > NARR_MAXW ? wrap(txt, NARR_MAXW * .62, NARR_PX, 700) : [txt];
+    lines.forEach((l, i) => { ctx.save(); ctx.globalAlpha = al; ctx.translate(0, (1 - e3((lf - a) / 8)) * 12); text(l, 0, NARR_Y - (lines.length - 1 - i) * 52, { px: NARR_PX, w: 700, align: 'center', col: s.narrCol || C.ink }); ctx.restore(); });
+  }
+}
+async function drawScene(s, lf, F) {
+  ctx.setTransform(S, 0, 0, S, W / 2, H / 2); ctx.globalAlpha = 1;
+  await s.draw(lf, F);
+  drawNarr(s, lf);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+}
+window.renderFrame = async (F) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  let i = SC.length - 1; while (i > 0 && F < SC[i].f0) i--;
+  const s = SC[i], lf = F - s.f0;
+  if (i > 0 && s.tr === 'rise' && lf < RISE) {
+    const p = SC[i - 1], u = cio((lf + 1) / RISE);
+    await drawScene(p, F - p.f0, F);
+    ctx.fillStyle = 'rgba(30,26,43,' + (.18 * u) + ')'; ctx.fillRect(0, 0, W, H);
+    const top = H * (1 - u), r = 64 * S * (1 - u);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(0, top, W, H - top + 2, [r, r, 0, 0]); ctx.clip();
+    ctx.translate(0, (1 - u) * H * .25);
+    await drawScene(s, lf, F); ctx.restore();
+  } else await drawScene(s, lf, F);
+};
+async function loadAll() {
+  EVID = await (await fetch('/pitch/evidence.json', { cache: 'no-store' })).json().catch(() => ({}));
+  const evScene = SC.find((s) => s.id === 'evidence');
+  const flowFilled = EROWS.filter((r) => r[3] !== 'router' && EVID[r[3]]).length;
+  evScene.narr = flowFilled ? [[10, 206, 'Every step leaves a public receipt. Check each one yourself.']] : [[10, 206, 'The router is live and verified. The trade receipts fill in after the first run.']];
+  for (const [s, dir] of [['L', '/ui-live/'], ['S', '/ui-sim/']]) {
+    const U = UIS[s] = await (await fetch(dir + 'ui.json', { cache: 'no-store' })).json();
+    const ims = Object.entries(U.bars).map(([k, b]) => [`${s}:bar:${k}`, b.f]);
+    for (const [id, st] of Object.entries(U.states)) { ims.push([`${s}:${id}`, st.f]); if (st.tabs) ims.push([`${s}:${id}-tabs`, st.tabs.f]); if (st.toast) ims.push([`${s}:${id}-toast`, st.toast.f]); }
+    await Promise.all(ims.map(async ([k, f]) => { UIIMG[k] = await loadImg(dir + f); }));
+  }
+  for (const fnt of [`48px 'Pop'`, `600 20px 'Fig'`, `800 20px 'Fig'`, `700 20px 'Fig'`, `500 20px 'Mono'`]) await document.fonts.load(fnt, 'Aa0x…$’—·→×½');
+  await document.fonts.ready;
+  SC.forEach((s) => s.sfx && s.sfx(s.f0));
+  CUTS.slice(1).forEach((c, i) => { if (SC[i + 1].tr === 'rise') sfx(c, 'rise', 1); });
+  SC.forEach((s) => (s.narr || []).forEach(([a, b, txt]) => NARR.push([s.f0 + a, s.f0 + b, txt])));
+  window.FILM = { fps: FPS, TOTAL, cuts: CUTS, ids: SC.map((s) => s.id), lens: SC.map((s) => s.n), sfx: SFX.sort((a, b) => a[0] - b[0]), narr: NARR, evidence: evFilled() };
+  await window.renderFrame(+(Q.get('f') || 0));
+  return true;
+}
+window.__ready = loadAll();
+</script>

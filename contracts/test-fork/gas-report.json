@@ -1,0 +1,64 @@
+{
+  "measuredAt": "2026-12-22T15:31:23.138Z",
+  "forkBlock": 140856936,
+  "liveGasPriceGwei": "0.05",
+  "deployGas": "1898653",
+  "paths": [
+    {
+      "label": "four.meme curve",
+      "token": "0x8cda5a4f3bf67d3cc3eb5dd94f5529155a55ffff",
+      "symbol": "TNFT",
+      "buy": 431703,
+      "approve": 49111,
+      "sell": 435896
+    },
+    {
+      "label": "four.meme direct (no router, no fee)",
+      "token": "0x8cda5a4f3bf67d3cc3eb5dd94f5529155a55ffff",
+      "symbol": "TNFT",
+      "buy": 392393,
+      "approve": 49111,
+      "sell": 245692
+    },
+    {
+      "label": "four.meme USDT-quoted, direct via Helper3 (no router, no fee)",
+      "token": "0x6aaf08f9a1a524ec643a6918394a303f7a6affff",
+      "symbol": "牛马",
+      "buy": 544497,
+      "approve": 49111,
+      "sell": 514735
+    },
+    {
+      "label": "flap curve",
+      "token": "0xa653576141a4c981830849781863aea5acc78888",
+      "symbol": "BTC",
+      "buy": 233964,
+      "approve": 48996,
+      "sell": 258929
+    },
+    {
+      "label": "flap curve (taxed)",
+      "token": "0xb6823c52bceeb8d50bbe0279058138bb86287777",
+      "symbol": "羊羊得亿",
+      "buy": 381566,
+      "approve": 48996,
+      "sell": 391479
+    },
+    {
+      "label": "PancakeSwap V2",
+      "token": "0x610ff73ca3e9348ba45ae9f26eaa173b178effff",
+      "symbol": "空气币",
+      "buy": 191940,
+      "approve": 49123,
+      "sell": 463613
+    },
+    {
+      "label": "PancakeSwap V2 (tax token)",
+      "token": "0x34c87e86392ca8ca1a7ed98ffcbc24a64d9f7777",
+      "symbol": "羊千万",
+      "buy": 226611,
+      "approve": 48984,
+      "sell": 298041
+    }
+  ]
+}

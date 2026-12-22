@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notrail threat model — what it hides, from whom, and where it leaks</title>
+<meta name="description" content="The notrail threat model in plain words: what it protects, who might be looking, who sees what, the known leaks and what notrail does about each.">
+<meta name="theme-color" content="#FFD447">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="notrail threat model">
+<meta property="og:description" content="What notrail hides, from whom, and where it leaks. In plain words.">
+<meta property="og:image" content="https://notrail.fun/og.png">
+<meta property="og:url" content="https://notrail.fun/threat-model">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@notrail_fun">
+<link rel="preload" href="/fonts/mochiy-pop-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/pages.css">
+<script src="/js/boot.js"></script>
+<script type="module" src="/js/pages.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="notrail home"><img class="mark" src="/brand/mark.svg" alt="" width="46" height="43"><img class="word" src="/brand/wordmark.svg" alt="notrail" width="110" height="27"></a>
+    <ul>
+      <li><a href="/#how">How it works</a></li>
+      <li><a href="/#who">Who sees what</a></li>
+      <li><a href="/#faq">FAQ</a></li>
+    </ul>
+    <div class="right"><a class="btn small" href="/app">Open notrail</a></div>
+  </div>
+</header>
+
+<main>
+  <section class="phead" aria-labelledby="h-top">
+    <div class="wrap">
+      <div class="txt">
+        <h1 id="h-top">The threat model, in plain words.</h1>
+        <p class="lead">What notrail hides, from whom, and exactly where it still leaks. No magic words, no “invisible”.</p>
+        <ul class="toc" aria-label="On this page">
+          <li><a href="#protect">What we protect</a></li>
+          <li><a href="#lookers">Who might look</a></li>
+          <li><a href="#who">Who sees what</a></li>
+          <li><a href="#leaks">Known leaks</a></li>
+          <li><a href="#not">What it is not</a></li>
+          <li><a href="#misuse">Misuse</a></li>
+        </ul>
+      </div>
+      <img src="/brand/zip/shush.svg" alt="" width="360" height="360">
+    </div>
+  </section>
+
+  <!-- simulated note -->
+  <section class="sec tight-top" style="padding-bottom:0" aria-label="About simulated pieces">
+    <div class="wrap">
+      <div class="callout rv">
+        <span class="ic" aria-hidden="true" data-ic="info"></span>
+        <div>
+          <h3>Simulated pieces are labelled</h3>
+          <p>notrail is being built for the BNB Chain Privacy Hackathon. Until a piece runs for real, the app shows a “simulated” tag, and so do our docs and our film. The current state of every piece is on <a class="link" href="/how#status" style="color:#fff">How it works → What’s real today</a>. This page describes the design as it is meant to run.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. what we protect -->
+  <section class="sec" id="protect" aria-labelledby="h-protect">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-protect">What we protect.</h2>
+        <p class="lead">Three things, and only these three. Everything else about a bag is as public as any address on BNB Chain.</p>
+      </div>
+      <ul class="cards3">
+        <li class="rv"><div class="ic" aria-hidden="true" data-ic="shut"></div><h3>The link</h3><p>Between the wallet or shielded ZEC you pay from and the bag that buys the coin. There is no transfer from your wallet to the bag for anyone to follow.</p></li>
+        <li class="rv d1"><div class="ic" aria-hidden="true" data-ic="shut"></div><h3>Your pocket balance</h3><p>How much you hold and move sits in NEAR Confidential Intents, not on a public ledger. The key that controls it never leaves your browser.</p></li>
+        <li class="rv d2"><div class="ic" aria-hidden="true" data-ic="shut"></div><h3>The swap route</h3><p>The hop from your deposit, through the pocket, to the bag’s funding happens inside the confidential pocket, not as a chain of public transfers.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. who might look -->
+  <section class="sec fog" id="lookers" aria-labelledby="h-lookers">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-lookers">Who might be looking.</h2>
+        <p class="lead">Five kinds of watchers, and what each one can actually do.</p>
+      </div>
+      <ul class="lookers">
+        <li class="rv">
+          <span class="ava" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="6" y="9" width="20" height="16" rx="6" fill="#1E1A2B"/><circle cx="12.5" cy="17" r="2.4" fill="#fff"/><circle cx="19.5" cy="17" r="2.4" fill="#fff"/><path d="M16 4v5" stroke="#1E1A2B" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+          <div class="who"><b>Copy-traders and wallet trackers</b><span>Bots, alert channels, people who dump on you.</span></div>
+          <p class="can">Watch BNB Chain in real time. <strong>They see every bag’s trades</strong>, but a fresh bag has no history and no funding transfer from a wallet they already follow.</p>
+        </li>
+        <li class="rv">
+          <span class="ava" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#1E1A2B" stroke-width="2.6" stroke-linecap="round"><circle cx="14" cy="14" r="8"/><path d="M20 20l7 7"/></svg></span>
+          <div class="who"><b>Chain-analysis firms</b><span>Patient, well-funded, cross-chain.</span></div>
+          <p class="can">Cluster addresses across chains and match amounts and times. <strong>This is the strongest watcher.</strong> Your best defence is shielded ZEC in, random delays, split buys, and never reusing a bag.</p>
+        </li>
+        <li class="rv">
+          <span class="ava" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#1E1A2B" stroke-width="2.6" stroke-linejoin="round"><rect x="6" y="6" width="20" height="8" rx="3"/><rect x="6" y="18" width="20" height="8" rx="3"/></svg></span>
+          <div class="who"><b>NEAR private-shard operators</b><span>Run the confidential intents.</span></div>
+          <p class="can"><strong>Could see</strong> deposits into your pocket, its balance and its withdrawals to bags. The public can’t; they can. You are trusting them with this.</p>
+        </li>
+        <li class="rv">
+          <span class="ava" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#1E1A2B" stroke-width="2.6" stroke-linecap="round"><circle cx="16" cy="16" r="10"/><path d="M6 16h20M16 6c3 3 4 6.5 4 10s-1 7-4 10c-3-3-4-6.5-4-10s1-7 4-10Z"/></svg></span>
+          <div class="who"><b>RPC and API providers</b><span>The servers your browser talks to.</span></div>
+          <p class="can"><strong>See your IP address</strong> next to the addresses you ask about. Optional Nym routing is planned to cut this; until then, a VPN helps.</p>
+        </li>
+        <li class="rv">
+          <span class="ava us" aria-hidden="true"><img src="/brand/mark.svg" alt=""></span>
+          <div class="who"><b>Us, notrail</b><span>Our server is small on purpose.</span></div>
+          <p class="can">It relays requests to NEAR’s 1Click API so our API key stays secret. <strong>It never holds your key or your money, and keeps no logs of addresses.</strong> Like any website it sees your IP, and while relaying it could see which addresses you use. The code is open: check it.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3. who sees what (same table as the landing) -->
+  <section class="sec" id="who" aria-labelledby="h-who">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-who">Who sees what.</h2>
+        <p class="lead">The same table as on the front page. Red means they see it, mint means hidden, grey means they could.</p>
+      </div>
+      <div class="seen rv">
+        <table>
+          <thead><tr><th scope="col"><span class="sr">What</span></th><th scope="col">Anyone on the chain</th><th scope="col">NEAR operators</th><th scope="col">notrail (us)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Which wallet paid for the bag<small>The link this whole thing is about.</small></th>
+              <td data-who="On chain"><span class="v hidden"><i data-ic="shut"></i>Hidden</span></td>
+              <td data-who="NEAR operators"><span class="v could"><i data-ic="eye"></i><span>Could see<em>private shard operators</em></span></span></td>
+              <td data-who="notrail"><span class="v could"><i data-ic="eye"></i><span>Could see<em>relays requests, keeps no logs</em></span></span></td></tr>
+            <tr><th scope="row">Your pocket balance</th>
+              <td data-who="On chain"><span class="v hidden"><i data-ic="shut"></i>Hidden</span></td>
+              <td data-who="NEAR operators"><span class="v could"><i data-ic="eye"></i>Could see</span></td>
+              <td data-who="notrail"><span class="v hidden"><i data-ic="shut"></i><span>Hidden<em>key stays in your browser</em></span></span></td></tr>
+            <tr><th scope="row">What the bag buys and sells<small>A bag is a normal public address.</small></th>
+              <td data-who="On chain"><span class="v sees"><i data-ic="eye"></i>Sees it</span></td>
+              <td data-who="NEAR operators"><span class="v sees"><i data-ic="eye"></i>Sees it</span></td>
+              <td data-who="notrail"><span class="v sees"><i data-ic="eye"></i>Sees it</span></td></tr>
+            <tr><th scope="row">Your deposit, amount and time<small>From shielded ZEC the sender stays hidden.</small></th>
+              <td data-who="On chain"><span class="v sees"><i data-ic="eye"></i>Sees it</span></td>
+              <td data-who="NEAR operators"><span class="v sees"><i data-ic="eye"></i>Sees it</span></td>
+              <td data-who="notrail"><span class="v could"><i data-ic="eye"></i>Could see</span></td></tr>
+            <tr><th scope="row">Your IP address<small>Until optional Nym routing ships.</small></th>
+              <td data-who="On chain"><span class="v hidden"><i data-ic="shut"></i>Hidden</span></td>
+              <td data-who="NEAR operators"><span class="v sees"><i data-ic="eye"></i><span>Sees it<em>via the API</em></span></span></td>
+              <td data-who="notrail"><span class="v sees"><i data-ic="eye"></i><span>Sees it<em>like any website</em></span></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. known leaks -->
+  <section class="sec fog" id="leaks" aria-labelledby="h-leaks">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-leaks">Known leaks, and what we do.</h2>
+        <p class="lead">Every privacy tool leaks somewhere. Here is where notrail does, and how to keep it small.</p>
+      </div>
+      <ul class="leaks">
+        <li class="leak-row rv">
+          <h3><i data-ic="clock" aria-hidden="true"></i>Same size, same minute</h3>
+          <div class="col"><b>The leak</b><p>You add 1 BNB and a bag buys with 1 BNB a minute later. Anyone watching both sides can guess it was you.</p></div>
+          <div class="col"><b>What notrail does</b><p>Offers a random delay before the bag is funded, can split one buy into a few smaller bags, and warns you when a buy matches a recent deposit.</p></div>
+          <div class="col"><b>What you do</b><p>Turn both on. Deposit round amounts ahead of time, buy odd amounts later.</p></div>
+        </li>
+        <li class="leak-row rv">
+          <h3><i data-ic="bag" aria-hidden="true"></i>The bag itself is public</h3>
+          <div class="col"><b>The leak</b><p>Everything a bag does is on BNB Chain. If two bags behave the same way, or one bag is reused, they can be tied together.</p></div>
+          <div class="col"><b>What notrail does</b><p>One fresh bag per buy, never reused. Sells go back into the private pocket, not to a wallet.</p></div>
+          <div class="col"><b>What you do</b><p>Never send coins or BNB from a bag to your main wallet. That one transfer draws the line straight back.</p></div>
+        </li>
+        <li class="leak-row rv">
+          <h3><i data-ic="eye" aria-hidden="true"></i>Your deposit is visible where it starts</h3>
+          <div class="col"><b>The leak</b><p>A BNB deposit shows your BNB address sending money in, with its amount and time, on BNB Chain.</p></div>
+          <div class="col"><b>What notrail does</b><p>Makes shielded ZEC through NoirWallet the default route: the sender is hidden by Zcash itself.</p></div>
+          <div class="col"><b>What you do</b><p>Prefer shielded ZEC. If you pay with BNB, use a wallet that isn’t your well-known one.</p></div>
+        </li>
+        <li class="leak-row rv">
+          <h3><i data-ic="info" aria-hidden="true"></i>Your IP address</h3>
+          <div class="col"><b>The leak</b><p>RPC nodes, NEAR’s API and our server see the IP your requests come from.</p></div>
+          <div class="col"><b>What notrail does</b><p>Keeps no address logs on our server. Optional Nym mixnet routing is planned (not live yet).</p></div>
+          <div class="col"><b>What you do</b><p>Use a VPN or Tor-like routing until Nym routing ships.</p></div>
+        </li>
+        <li class="leak-row rv">
+          <h3><i data-ic="key" aria-hidden="true"></i>Losing your key</h3>
+          <div class="col"><b>The risk</b><p>Not a privacy leak, but the worst outcome: lose the key file and the pocket and bags are gone.</p></div>
+          <div class="col"><b>What notrail does</b><p>Forces you to download the backup before you can add money. We never hold your key, so there is no recovery.</p></div>
+          <div class="col"><b>What you do</b><p>Keep two copies of <span class="mono">notrail-key-….json</span>, one offline.</p></div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. what notrail is not -->
+  <section class="sec" id="not" aria-labelledby="h-not">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-not">What notrail is not.</h2>
+      </div>
+      <ul class="nots">
+        <li class="rv"><i data-ic="close" aria-hidden="true"></i><div><b>Not a mixer</b><span>It never blends your money with anyone else’s. It hides the link between your own addresses, not where money came from.</span></div></li>
+        <li class="rv d1"><i data-ic="close" aria-hidden="true"></i><div><b>No pooled funds</b><span>There is no shared pot. Your pocket is yours alone, controlled by your key.</span></div></li>
+        <li class="rv"><i data-ic="close" aria-hidden="true"></i><div><b>No custody</b><span>We never hold your key, your pocket or your coins. The router contract passes coins straight to your bag.</span></div></li>
+        <li class="rv d1"><i data-ic="close" aria-hidden="true"></i><div><b>Not invisibility</b><span>We don’t call it anonymous. Bags are public; NEAR operators and RPC providers can see parts of the picture.</span></div></li>
+        <li class="rv"><i data-ic="close" aria-hidden="true"></i><div><b>Not audited</b><span>The code is open, but nobody has audited it yet. Start with small amounts.</span></div></li>
+        <li class="rv d1"><i data-ic="close" aria-hidden="true"></i><div><b>Not affiliated</b><span>notrail is independent of BNB Chain, NEAR, Zcash, NoirWallet, Nym, four.meme and flap.sh.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6. misuse -->
+  <section class="sec fog" id="misuse" aria-labelledby="h-misuse">
+    <div class="wrap">
+      <div class="sec-head center rv">
+        <h2 id="h-misuse">Misuse.</h2>
+        <p class="lead">notrail is for keeping your own trades to yourself. It is not for hiding where money came from.</p>
+      </div>
+      <div class="prose rv">
+        <ul>
+          <li><strong>Your own money only.</strong> notrail moves your funds between addresses you control. Don’t use it with money that isn’t yours.</li>
+          <li><strong>Sanctions apply.</strong> If you or your funds are subject to sanctions, you may not use notrail.</li>
+          <li><strong>NEAR’s terms apply.</strong> The pocket runs on NEAR Intents, and using it means following NEAR’s terms of use, including their acceptable-use rules (§7.1).</li>
+          <li><strong>No mixing service.</strong> notrail does not pool, swap between users, or obscure the origin of funds. It doesn’t accept money from anyone for anyone else.</li>
+          <li><strong>Public by design where it matters.</strong> Every trade a bag makes is on chain, our contract’s events are public, and the code is open, so anyone can check what notrail does.</li>
+        </ul>
+        <p>Found a problem, or a way the link leaks that this page doesn’t list? Open an issue on <a class="link" href="https://github.com/notrailbnb/notrail" rel="noopener">GitHub</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec butter close" aria-labelledby="h-close">
+    <div class="wrap">
+      <img class="rv" src="/brand/zip/zip-2.svg" alt="" width="230" height="230">
+      <h2 id="h-close" class="rv">Know the edges. Then buy quietly.</h2>
+      <div class="ctas rv">
+        <a class="btn big" href="/app">Open notrail</a>
+        <a class="btn big light" href="/how">How it works</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="/" aria-label="notrail home"><img class="word" src="/brand/wordmark-paper.svg" alt="notrail" width="140" height="34"></a>
+      <div class="cols">
+        <div><h4>Product</h4><ul><li><a href="/app">Open notrail</a></li><li><a href="/how">How it works</a></li><li><a href="/threat-model">Threat model</a></li></ul></div>
+        <div><h4>Open</h4><ul><li><a href="https://github.com/notrailbnb/notrail" rel="noopener">GitHub</a></li><li><a href="https://x.com/notrail_fun" rel="noopener">X / Twitter</a></li></ul></div>
+      </div>
+    </div>
+    <div class="legal">
+      <p><strong>notrail is an independent project. Not affiliated with or endorsed by BNB Chain, NEAR, Zcash, four.meme or flap.sh.</strong></p>
+      <p>Unaudited software. It hides the link between your wallet and your bags; it does not make you anonymous. Your bags’ trades are public. Don’t use it with money that isn’t yours or where sanctions apply.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
